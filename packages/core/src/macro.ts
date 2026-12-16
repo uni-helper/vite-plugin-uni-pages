@@ -12,6 +12,7 @@ import { babelParse, isCallOf } from 'ast-kit'
 import * as ts from 'typescript'
 import { DefineConditional, isConditional } from './condition'
 import { debug } from './logger'
+import { isUniAppXProject, isUniAppXVapor } from './uni-app-x'
 
 /**
  * definePage 宏的解析与求值
@@ -57,34 +58,83 @@ interface SfcScriptBlock {
   imports: t.ImportDeclaration[]
   /** 本块解析失败时的错误；失败的块仍占位，错误留给调用方处理 */
   error?: unknown
+  /** 是否为不支持的脚本类型。整个 SFC 按失败处理。 */
+  fatal?: boolean
+}
+
+/** 解析脚本块的选项 */
+interface ParseSfcOptions {
+  /** 按 uni-app-x 蒸汽模式解析。省略时读取 `UNI_APP_X_DOM2` */
+  vapor?: boolean
+}
+
+/** 不支持的脚本类型。整个 SFC 按失败处理，其他 script 块的宏不能掩盖它。 */
+class UnsupportedScriptError extends Error {}
+
+/**
+ * 校验并返回脚本块的 Babel 语言。
+ *
+ * 蒸汽模式默认使用 TypeScript。`.uvue` 页面不支持 UTS、VDOM 模式和普通 `<script>` 块。
+ * 不支持的脚本类型会抛出 {@link UnsupportedScriptError}。
+ */
+function resolveScriptLang(lang: string | undefined, filename: string, vapor: boolean, setup: boolean, uniAppX: boolean): string {
+  const normalized = lang?.trim().toLowerCase()
+  const file = filename.split('?')[0]
+  const isUVue = file.endsWith('.uvue')
+  const isVueFile = isUVue || file.endsWith('.vue')
+
+  if (normalized === 'uts')
+    throw new UnsupportedScriptError('UTS scripts are not supported. Use TypeScript instead.')
+
+  if (isUVue && uniAppX && !vapor)
+    throw new UnsupportedScriptError('uni-app-x VDOM mode is not supported. Enable vapor mode.')
+
+  if (isUVue && vapor && !setup)
+    throw new UnsupportedScriptError('uni-app-x vapor mode supports <script setup> only.')
+
+  if (!normalized) {
+    // 蒸汽模式默认使用 TypeScript。其他 `.vue` 文件默认使用 JavaScript。
+    if (isVueFile && (isUVue || vapor))
+      return 'ts'
+    return 'js'
+  }
+
+  return normalized
 }
 
 /**
  * 把 SFC 的两个 script 块各自解析成 AST（共享的块模型）。
  *
- * 块序固定先 `<script setup>` 后 `<script>`；一个块解析失败不拦另一
- * 个块（宏多半写在另一个块里，比如 @babel/parser 8 删掉的旧版
- * `assert { ... }` import 属性会让还在用它的块失败）。失败记录在块
- * 的 `error` 上，由调用方决定上报还是抛出。
+ * 块序固定先 `<script setup>` 后 `<script>`。普通语法错误不拦另一个块
+ * （宏多半写在另一个块里，比如 @babel/parser 8 删掉的旧版
+ * `assert { ... }` import 属性会让还在用它的块失败）。不支持的脚本类型
+ * 标记为 `fatal`，由调用方按整页失败处理。失败记录在块的 `error` 上。
  *
  * @param code - Vue SFC 源码
  * @param filename - 用于错误提示和模块解析的 SFC 文件名
+ * @param vaporOverride - 覆盖蒸汽模式判断。省略时读取 `UNI_APP_X_DOM2`
  * @returns 按固定顺序排列的块列表
  */
-function parseSfcBlocks(code: string, filename: string): SfcScriptBlock[] {
+function parseSfcBlocks(code: string, filename: string, vaporOverride?: boolean): SfcScriptBlock[] {
   const sfc = parseSFC(code, { filename })
+  const vapor = vaporOverride ?? isUniAppXVapor()
+  const uniAppX = isUniAppXProject()
   const blocks: SfcScriptBlock[] = []
 
-  for (const [name, script] of [['<script setup>', sfc.scriptSetup], ['<script>', sfc.script]] as const) {
+  for (const [name, script, setup] of [
+    ['<script setup>', sfc.scriptSetup, true],
+    ['<script>', sfc.script, false],
+  ] as const) {
     if (!script)
       continue
 
     try {
-      const body = babelParse(script.content, script.lang || 'js').body
+      const lang = resolveScriptLang(script.lang, filename, vapor, setup, uniAppX)
+      const body = babelParse(script.content, lang).body
       blocks.push({ name, body, imports: findImports(body) })
     }
     catch (error: unknown) {
-      blocks.push({ name, body: [], imports: [], error })
+      blocks.push({ name, body: [], imports: [], error, fatal: error instanceof UnsupportedScriptError })
     }
   }
 
@@ -100,11 +150,20 @@ function parseSfcBlocks(code: string, filename: string): SfcScriptBlock[] {
  * @param code - Vue SFC 源码
  * @param filename - SFC 文件名，用于错误提示和模块解析
  * @param platform - 当前平台标识，传给函数式宏；默认取 uni-env 的平台
+ * @param options - 解析选项。`vapor` 省略时读取 `UNI_APP_X_DOM2`
  * @returns 页面信息对象；宏明确退出（definePage(null) 或函数返回
  * null）时为 `null`；没找到 definePage 时为 undefined
  */
-export async function evaluateDefinePage(code: string, filename: string, platform: string = uniEnvPlatform): Promise<UserPageItem | null | undefined> {
-  const blocks = parseSfcBlocks(code, filename)
+export async function evaluateDefinePage(
+  code: string,
+  filename: string,
+  platform: string = uniEnvPlatform,
+  options: ParseSfcOptions = {},
+): Promise<UserPageItem | null | undefined> {
+  const blocks = parseSfcBlocks(code, filename, options.vapor)
+  const fatal = blocks.find(block => block.fatal)
+  if (fatal)
+    throw fatal.error
 
   for (const { body, error } of blocks) {
     if (error)
@@ -114,12 +173,13 @@ export async function evaluateDefinePage(code: string, filename: string, platfor
     if (!macro)
       continue
 
-    const [macroOption] = macro.arguments
+    const [rawMacroOption] = macro.arguments
     // definePage() 没传参数：读不出任何配置，当作没写这个宏处理
     // （页面用默认配置，宏调用在转换时照样会删掉），而不是把 undefined
     // 交给 babel 生成器报一个看不懂的错
-    if (!macroOption)
+    if (!rawMacroOption)
       return undefined
+    const macroOption = unwrapMacroArgument(rawMacroOption)
     const macroCode = babelGenerate(macroOption).code
 
     const parsed = await parseCode({
@@ -167,16 +227,25 @@ export async function evaluateDefinePage(code: string, filename: string, platfor
  *
  * @param code - Vue SFC 源码
  * @param filename - 用于错误上报的 SFC 文件名
- * @param options - 可选的按块解析失败钩子
+ * @param options - 可选的解析选项与失败钩子
  * @param options.onParseError - 以失败的 script 块名与错误对象调用
+ * @param options.vapor - 是否按蒸汽模式解析。省略时读取 `UNI_APP_X_DOM2`
  * @returns definePage 调用表达式，未找到时为 undefined
  */
 export function findDefinePageMacro(
   code: string,
   filename: string,
-  options: { onParseError?: (block: string, error: unknown) => void } = {},
+  options: ParseSfcOptions & { onParseError?: (block: string, error: unknown) => void } = {},
 ): CallExpression | undefined {
-  for (const { name, body, error } of parseSfcBlocks(code, filename)) {
+  const blocks = parseSfcBlocks(code, filename, options.vapor)
+  const fatal = blocks.filter(block => block.fatal)
+  if (fatal.length > 0) {
+    for (const block of fatal)
+      options.onParseError?.(block.name, block.error)
+    return undefined
+  }
+
+  for (const { name, body, error } of blocks) {
     if (error) {
       options.onParseError?.(name, error)
       continue
@@ -219,7 +288,9 @@ function findMacro(stmts: t.Statement[], filename: string): t.CallExpression | u
     return
 
   // 提取宏调用的第一个参数
-  const [opt] = macro.arguments
+  let opt = macro.arguments[0]
+  if (opt)
+    opt = unwrapMacroArgument(opt)
 
   // 校验宏参数：仅支持函数、对象字面量或 null
   if (opt && !t.isFunctionExpression(opt) && !t.isArrowFunctionExpression(opt) && !t.isObjectExpression(opt) && !t.isNullLiteral(opt)) {
@@ -228,6 +299,23 @@ function findMacro(stmts: t.Statement[], filename: string): t.CallExpression | u
   }
 
   return macro
+}
+
+type MacroArgument = t.Expression | t.SpreadElement | t.ArgumentPlaceholder
+
+/** 去掉宏参数外层的 TypeScript 类型断言和括号。保留运行期表达式 */
+function unwrapMacroArgument(node: MacroArgument): MacroArgument {
+  let current: MacroArgument = node
+  while (
+    t.isTSAsExpression(current)
+    || t.isTSSatisfiesExpression(current)
+    || t.isTSTypeAssertion(current)
+    || t.isTSNonNullExpression(current)
+    || t.isParenthesizedExpression(current)
+  ) {
+    current = current.expression
+  }
+  return current
 }
 
 /**

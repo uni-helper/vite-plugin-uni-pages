@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import process from 'node:process'
 import { normalizePath } from 'vite'
 import { resolvePageDirs, resolveSubPackageDirs } from './directories'
+import { defaultOutDir, defaultPageDir } from './uni-app-x'
 
 /**
  * 解析用户配置项
@@ -20,10 +21,10 @@ export function resolveOptions(userOptions: UserOptions, viteRoot: string = proc
     configSource = 'pages.config',
     homePage = ['pages/index', 'pages/index/index'],
     mergePages = true,
-    dir = 'src/pages',
+    dir = defaultPageDir(),
     subPackages = [],
 
-    outDir = 'src',
+    outDir = defaultOutDir(),
     exclude = ['**/node_modules/**', '**/.git/**', '**/__*__/**'],
     minify = false,
     insertFinalNewline = false,

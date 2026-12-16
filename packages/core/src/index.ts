@@ -15,6 +15,7 @@ import {
 import { PageContext } from './context'
 import { checkPagesJsonFileSync, resolvePagesJsonPath } from './files'
 import { findDefinePageMacro } from './macro'
+import { defaultOutDir } from './uni-app-x'
 
 export * from './condition'
 export * from './config'
@@ -70,7 +71,7 @@ export function VitePluginUniPages(userOptions: UserOptions = {}): UniPagesPlugi
   // ENOENT 失败并指明路径
   const resolvedPagesJSONPath = resolvePagesJsonPath(
     process.env.VITE_ROOT_DIR || process.cwd(),
-    userOptions.outDir ?? 'src',
+    userOptions.outDir ?? defaultOutDir(),
   )
   if (existsSync(path.dirname(resolvedPagesJSONPath)))
     checkPagesJsonFileSync(resolvedPagesJSONPath)
@@ -155,7 +156,7 @@ export function VitePluginUniPages(userOptions: UserOptions = {}): UniPagesPlugi
      * 从 Vue SFC 中移除 definePage 宏调用，避免运行时报错
      */
     async transform(code: string, id: string) {
-      if (!FILE_EXTENSIONS.some(ext => id.endsWith(ext))) {
+      if (!FILE_EXTENSIONS.some(ext => id.endsWith(`.${ext}`))) {
         return null
       }
 

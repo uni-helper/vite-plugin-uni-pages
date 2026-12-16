@@ -202,7 +202,9 @@ export interface Options {
    * 支持 glob 模式，如 'src/{pages,views}'。
    * 最终结果由 tinyglobby 解析为匹配到的目录列表。
    *
-   * @default 'src/pages'
+   * uni-app-x 项目的默认值为 `'pages'`。其他项目的默认值为 `'src/pages'`。
+   *
+   * @default 'src/pages'（uni-app-x 为 'pages'）
    * @since 0.1.0
    */
   dir: string
@@ -226,9 +228,11 @@ export interface Options {
   /**
    * pages.json 所在目录
    *
-   * 相对项目根目录，也是计算页面相对路径的基准
+   * 相对项目根目录，也是计算页面相对路径的基准。
    *
-   * @default 'src'
+   * uni-app-x 项目的默认值为 `'.'`。其他项目的默认值为 `'src'`。
+   *
+   * @default 'src'（uni-app-x 为 '.'）
    * @since 0.0.1
    */
   outDir: string
