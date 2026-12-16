@@ -331,6 +331,13 @@ describe('插件实例生命周期', () => {
   it('建图前失败的实例保持占用，换用新实例可以继续', async () => {
     const root = fixture()
     const pages = UniPages()
+    const hook = pages.configResolved!
+    const handler = typeof hook === 'function' ? hook : hook.handler
+    let initialization: Promise<void> | undefined
+    pages.configResolved = (config) => {
+      initialization = Promise.resolve(handler.call({} as never, config))
+      return initialization
+    }
     // Vite 在建图前失败时不会调用本插件的关闭钩子；README 记录了该边界
     await expect(build({
       ...config(root, pages),
@@ -341,6 +348,9 @@ describe('插件实例生命周期', () => {
         },
       }],
     })).rejects.toThrow('建图前失败')
+    // 其它插件同步抛错时，Vite 不等待已开始的 configResolved；
+    // 等本插件的初始化落盘后再继续，避免清理根目录时还有待完成的声明写入
+    await initialization
     await expect(buildRoutes(root, pages)).rejects.toThrow(/active|already|overlap/i)
 
     expectOutput(root, await buildRoutes(root, UniPages()), '第一轮', ['pages/index', 'pages/removed'])
