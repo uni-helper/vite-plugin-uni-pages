@@ -6,7 +6,7 @@
 
 ## 基本写法
 
-在 `<script setup>` 或 `<script>` 的顶层调用：
+在 `<script setup>` 或 `<script>` 的顶层调用。uni-app-x 蒸汽模式的 `.uvue` 页面只能使用 `<script setup>`，详见 [uni-app-x](./uni-app-x.md)。
 
 ```vue
 <script setup lang="ts">
@@ -111,7 +111,7 @@ definePage({
 
 插件会收集宏参数引用到的 import 一起执行。没有被引用到的 import（例如组件）不会加载。
 
-普通 `<script>` 块里的 import 也能用。两个 script 块中的同名 import 只保留一份。
+普通 `<script>` 块里的 import 也能用。两个 script 块中的同名 import 只保留一份。uni-app-x 蒸汽模式的 `.uvue` 页面不支持普通 `<script>` 块。
 
 相对导入需要写全扩展名，例如 `./title.mjs`、`./title.ts`。省略扩展名的 `./title` 在宏求值时无法解析，因为求值走 Node 的 `require` 语义，不做 TypeScript 的扩展名补全。
 

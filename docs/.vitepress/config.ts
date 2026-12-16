@@ -15,6 +15,7 @@ const docsSidebar = [
       { text: '介绍', link: '/guide/introduction' },
       { text: '起步', link: '/guide/installation' },
       { text: '使用', link: '/guide/usage' },
+      { text: `uni-app-x ${versionBadge('v0.7.0')}`, link: '/guide/uni-app-x' },
       { text: `definePage ${versionBadge('v0.4.0')}`, link: '/guide/define-page' },
       { text: 'pages.config', link: '/guide/pages-config' },
     ],

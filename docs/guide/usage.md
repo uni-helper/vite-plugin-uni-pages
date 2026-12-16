@@ -21,6 +21,8 @@ UniPages({
 
 页面文件只支持 `.vue`、`.nvue`、`.uvue`。生成 `pages.json` 时，路径相对于 `outDir` 计算，并去掉文件扩展名。
 
+uni-app-x 项目默认扫描 `pages`，并把 `pages.json` 生成在项目根目录。支持范围见 [uni-app-x](./uni-app-x.md)。
+
 ## 首页
 
 首页按以下顺序确定：

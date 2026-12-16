@@ -5,6 +5,7 @@
 uni-app 的页面需要手工维护在 `pages.json` 里。页面一多，路由、样式和分包配置容易和目录结构脱节。这个插件把页面目录作为唯一来源：
 
 - 扫描 `src/pages` 等目录，把 `.vue`、`.nvue`、`.uvue` 文件转换成 `pages` 条目
+- 支持 uni-app-x 蒸汽模式的 `.uvue` 页面和 TypeScript
 - 从页面文件里的 `definePage` 宏读取页面级配置
 - 用 `pages.config.ts` 编写 `globalStyle`、`tabBar`、`subPackages` 等全局配置
 - 合并多个平台写进同一个 `pages.json` 的条件编译块
@@ -44,5 +45,6 @@ export default defineConfig({
 
 - [起步](./installation.md)：安装并在项目里跑通
 - [使用](./usage.md)：了解目录约定和基本工作流
+- [uni-app-x](./uni-app-x.md)：了解 uni-app-x 蒸汽模式的支持范围
 - [definePage](./define-page.md)：页面级配置和按平台分支
 - [pages.config](./pages-config.md)：全局配置的写法

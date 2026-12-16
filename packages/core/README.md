@@ -18,6 +18,12 @@
 
 > **请考虑持续[赞助](https://github.com/ModyQyW/sponsors)以维持该项目的持续健康发展，非常感谢！🙏**
 
+## uni-app-x
+
+插件支持 uni-app-x 蒸汽模式的 `.uvue` 页面和 TypeScript。uni-app-x 项目默认扫描根目录的 `pages`，并把 `pages.json` 生成在项目根目录。插件不支持 VDOM 模式和 UTS。
+
+使用细节见[uni-app-x 文档](https://uni-helper.js.org/vite-plugin-uni-pages/guide/uni-app-x)。
+
 ## 安装
 
 ```bash
@@ -977,6 +983,7 @@ platform-variants.ts 平台变体表：跨平台合并的共享规则，数组�
 tab-bar.ts        tabBar 外观属性的跨平台合并与渲染（对象侧适配器）
 jsonc-scan.ts     从 pages.json 原始文本里捞回 comment-json 解析时丢掉的重复键
 files.ts          文件工具：页面扫描、路径解析、文件锁（withFileLock）、pages.json 合法性检查
+uni-app-x.ts      uni-app-x 环境识别与默认目录取值：UNI_APP_X、UNI_APP_X_DOM2、pages、.
 macro.ts          definePage 宏解析：SFC 解析、单个 script 块失败不影响别的块、
                   对象 / 函数 / 异步函数三种形态求值
 condition.ts      按平台写配置：define().ifdef()/.ifndef()，扫描时就算成当前平台的普通对象
@@ -1001,6 +1008,7 @@ index.ts
   │    │    ├─ directories.ts          目录来源、root 决议与扫描投影
   │    │    └─ page-rules.ts           词法范围与排除规则
   │    ├─ files.ts                     扫描与文件锁
+  │    ├─ uni-app-x.ts                 uni-app-x 环境识别与默认目录取值（options / macro / index 共用）
   │    ├─ page.ts ── macro.ts ── condition.ts
   │    ├─ page-sources.ts              来源身份、代表选择与生成路由冲突
   │    ├─ page-watch.ts                页面内容订阅与恢复入口，消费扫描计划

@@ -52,6 +52,10 @@ export default defineConfig({
 })
 ```
 
+## uni-app-x
+
+插件支持 uni-app-x 蒸汽模式的 `.uvue` 页面和 TypeScript。uni-app-x 项目默认扫描根目录的 `pages`，并把 `pages.json` 生成在项目根目录。插件不支持 VDOM 模式和 UTS。
+
 ## 感谢
 
 - [hannoeru/vite-plugin-pages](https://github.com/hannoeru/vite-plugin-pages)

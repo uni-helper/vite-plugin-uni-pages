@@ -52,6 +52,7 @@ test/
 ├── generate-routes-*.test.ts            各平台（web / mp-weixin / mp-alipay）路由生成
 ├── generate-tabbar-web.test.ts          tabBar 生成
 ├── define-page-*.test.ts                definePage 宏：条件 DSL、null、平台行为
+├── uni-app-x.test.ts                    uni-app-x 蒸汽模式、TypeScript 与 .uvue 解析
 ├── macro-*.test.ts                      宏解析：单个 script 块失败隔离、跨块导入
 ├── page-macro-failure-warn.test.ts      宏求值失败只告警不中断
 ├── page-uri-dot-directory.test.ts       页面 path 只在末尾去扩展名

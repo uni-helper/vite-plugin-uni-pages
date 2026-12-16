@@ -18,12 +18,14 @@ UniPages({
 | `configSource` | `ConfigSource` | `'pages.config'` | v0.2.7 | 页面配置文件的加载来源，详见 [pages.config](../guide/pages-config.md#自定义配置来源) |
 | `homePage` | `string \| string[]` | `['pages/index', 'pages/index/index']` | v0.1.9 | 没有页面标记 `type: 'home'` 时使用的首页路径 |
 | `mergePages` | `boolean` | `true` | v0.1.0 | 是否扫描页面目录并合并到 `pages.json` |
-| `dir` | `string` | `'src/pages'` | v0.1.0 | 主包页面目录，支持 glob |
+| `dir` | `string` | `'src/pages'`，uni-app-x 为 `'pages'` | v0.1.0 | 主包页面目录，支持 glob |
 | `subPackages` | `(string \| SubPackageConfig)[]` | `[]` | v0.1.8 | 分包目录，支持 glob 和 root 回调，详见[分包](../advanced/subpackages.md) |
-| `outDir` | `string` | `'src'` | v0.0.1 | `pages.json` 所在目录，也是页面路径的计算基准 |
+| `outDir` | `string` | `'src'`，uni-app-x 为 `'.'` | v0.0.1 | `pages.json` 所在目录，也是页面路径的计算基准 |
 | `exclude` | `string[]` | `['**/node_modules/**', '**/.git/**', '**/__*__/**']` | v0.0.4 | 页面排除规则，详见[页面排除](../advanced/exclude.md) |
 
 `subPackages` 的 glob 目录发现和 `root` 回调都在 v0.6 加入。
+
+uni-app-x 项目默认使用根目录结构。`dir` 和 `outDir` 的默认值会自动切换，详见 [uni-app-x](../guide/uni-app-x.md)。
 
 ## 输出格式
 
