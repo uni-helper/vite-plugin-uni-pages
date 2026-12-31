@@ -11,9 +11,9 @@ import { PageContext } from '../packages/core/src'
  * 一个 SFC 可以同时有 <script setup> 和普通 <script>。旧代码在扫描
  * 阶段遇到其中一个块解析失败（比如还在用 @babel/parser 8 已删除的
  * `assert { ... }` import 属性）就直接放弃整个文件，宏写在另一个块
- * 里也读不出来——页面退回默认配置，而转换阶段照样把宏删掉，配置
- * 悄悄丢失。修复后单个块的解析失败不拦另一个块；两个块都读不出宏
- * 时错误才抛给 Page.read（警告并退回默认配置）。
+ * 中也无法解析——页面回退为默认配置，转换阶段仍会替换宏调用，导致配置
+ * 丢失。修复后单个块的解析失败不阻断另一个块；两个块均无法解析出宏时，
+ * 错误才抛给 Page.read（输出警告并回退为默认配置）。
  */
 
 describe('definePage evaluation survives a broken sibling script block', () => {
@@ -59,7 +59,7 @@ describe('definePage evaluation survives a broken sibling script block', () => {
 
     const parsed = cjParse(fs.readFileSync(pagesJsonPath, 'utf-8')) as any
     expect(parsed.pages[0].style).toEqual({ navigationBarTitleText: 'from plain script' })
-    // 坏块的错误不必再让整个页面退回默认配置
+    // 失败块的错误不会导致整个页面回退为默认配置
     expect(warn).not.toHaveBeenCalled()
   })
 
@@ -87,7 +87,7 @@ describe('definePage evaluation survives a broken sibling script block', () => {
 
     await ctx.updatePagesJSON()
 
-    // 页面仍然注册，但退回默认配置，且错误可见
+    // 页面仍会注册，但回退为默认配置，且错误可见
     const content = fs.readFileSync(path.join(brokenDir, 'src/pages.json'), 'utf-8')
     expect(content).toContain('pages/index/index')
     expect(content).not.toContain('navigationBarTitleText')

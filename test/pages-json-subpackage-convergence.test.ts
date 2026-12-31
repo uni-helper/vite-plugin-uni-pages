@@ -313,10 +313,9 @@ describe('pipeline: skipped sub-package pages converge per platform', () => {
 
   it('drops the root when the page is skipped on the current platform', async () => {
     const parsed = await run('mp-weixin')
-    // 页面在 mp-weixin 上被跳过，子包就没有该平台看得见的页面。root
-    // 必须整个删掉：留着它（哪怕 MP-ALIPAY 条目包在 #ifdef 里）会往
-    // 微信构建产物里塞一个空子包，产物里根本没有它的 root 目录。删掉
-    // 不丢状态——mp-alipay 会用自己的扫描把 root 写回来（见下一用例）
+    // 页面在 mp-weixin 上被跳过后，子包不含该平台可见页面。须删除整个 root：
+    // 保留该 root（即使 MP-ALIPAY 条目位于 #ifdef 内）会在微信构建产物中生成
+    // 目录不存在的空子包。mp-alipay 下次扫描会重新写入该 root（见下一用例）
     expect(Array.isArray(parsed.subPackages)).toBe(true)
     expect(subRoots(parsed).length).toBe(0)
     const content = fs.readFileSync(pagesJsonPath, 'utf-8')
@@ -412,9 +411,8 @@ describe('pipeline: a sub-package empty on the current platform stays out of its
   it('drops the sub-package entirely on the zero-contribution platform', async () => {
     const content = await run('mp-weixin')
 
-    // 该子包没有任何 MP-WEIXIN 看得见的页面，root 不能以任何形式
-    // 留下——留下的 root（不包着或全包着）都会往微信构建产物里塞
-    // 一个产物里不存在其 root 目录的空子包
+    // 该子包不含任何 MP-WEIXIN 可见页面，须删除整个 root：
+    // 保留该 root（无论是否包裹）都会在微信构建产物中生成目录不存在的空子包
     expect(content).not.toContain('"pkg"')
     expect(content).not.toContain('"h5-only"')
     // 主包原样留下

@@ -5,7 +5,7 @@ import { withFileLock } from '../packages/core/src/files'
 /**
  * `withFileLock` 对拿锁错误的分类。
  *
- * 只有 ELOCKED（锁被其他进程拿着）值得等待重试。权限不足、父目录缺失
+ * 仅 ELOCKED（锁被其他进程持有）需要等待重试。权限不足、父目录缺失
  * 之类的错误重试也不会成功，以前会被吞掉并统一报成“拿不到锁”，用户
  * 看不到真实的 EACCES，修复方向也就被误导了。
  */

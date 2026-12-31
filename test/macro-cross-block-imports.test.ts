@@ -10,7 +10,7 @@ import { PageContext } from '../packages/core/src'
  *
  * Vue SFC 的两个 script 块各有各的 import。旧代码只把"宏所在块"的
  * import 带进沙箱：宏写在 <script setup>、常量 import 在普通
- * <script> 时，求值报"变量未定义"，页面退回默认配置。修复后按
+ * <script> 时，求值报“变量未定义”，页面回退为默认配置。修复后按
  * "名字被宏引用"从两个块挑 import；没被用到的（比如普通 <script>
  * 里 import 的 .vue 组件，require 加载不动）不进沙箱。
  */

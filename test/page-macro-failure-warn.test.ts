@@ -6,7 +6,7 @@ import { PageContext } from '../packages/core/src'
 
 /**
  * 宏求值失败的可见性回归：旧代码只写 debug.error（默认关闭的日志
- * 通道），页面悄悄退回默认配置，用户没有任何信号。修复后经过
+ * 通道），页面静默回退为默认配置，用户无任何提示。修复后经过
  * ctx.logger.warn 报出来。
  */
 
@@ -48,7 +48,7 @@ describe('page macro evaluation failure surfaces a warning', () => {
     // 一轮生成只尝试读取一次，重复的扫描阶段不再重试失败页面
     expect(warn.mock.calls.filter(call => String(call[0]).includes('boom in definePage'))).toHaveLength(1)
 
-    // 页面仍然注册，只是退回默认配置
+    // 页面仍会注册，但回退为默认配置
     const content = fs.readFileSync(path.join(tmpDir, 'src', 'pages.json'), 'utf-8')
     expect(content).toContain('pages/index/index')
   })

@@ -10,7 +10,7 @@ import { PageContext } from '../packages/core/src'
  * watcher 报上来的事件路径和 unconfig 记下的配置源路径可能写法不同
  * 但指向同一个文件（Windows 上斜杠方向不一致、或路径里带冗余的
  * `..` 段），比较前必须归一化，否则对 pages.config.ts 的修改会被
- * 悄悄漏掉，pages.json 不再跟着配置更新。
+ * 静默遗漏，pages.json 不再随配置更新。
  */
 
 describe('watcher normalizes config change paths before matching sources', () => {

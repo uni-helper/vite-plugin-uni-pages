@@ -136,7 +136,7 @@ describe('mergePagesJson pure merge seam', () => {
 
   it('keeps the type marker on freshly generated entries by design', () => {
     // 插件自己写的条目会带着内部 `type` 标记进 pages.json：
-    // 之后的运行靠它找回首页
+    // 供后续运行识别首页
     const content = mergePagesJson('', {
       pages: [
         { path: 'pages/index/index', type: 'home' },
@@ -596,7 +596,7 @@ describe('mergePagesJson pure merge seam', () => {
     expect(content.match(/#ifdef/g)).toHaveLength(2)
     expect(content.match(/#endif/g)).toHaveLength(2)
 
-    // 任何平台重跑，文件一个字节都不能变；修复前偶数次翻转刚好转回
+    // 任何平台再次执行后文件内容不得变化；修复前偶数次翻转会恢复原样
     // 原样，所以每一步都要比，不能只看最后一步
     for (const platform of [
       'h5',
@@ -692,7 +692,7 @@ describe('mergePagesJson pure merge seam', () => {
     expect(aliView[0].type).toBe('home')
 
     // 每个视图都没有重复路由；再轮转一周后，各平台重跑都不再改变
-    // 文件字节（每一步都比，防止偶数次翻转刚好转回原样、把问题藏住）
+    // 逐步比较文件字节，防止偶数次翻转恢复原样而掩盖问题
     for (const view of [h5View, wxView, aliView]) {
       const paths = view.map(e => e.path)
       expect(new Set(paths).size).toBe(paths.length)

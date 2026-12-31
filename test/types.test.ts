@@ -134,7 +134,7 @@ describe('page layout type', () => {
     const tmp = createConsumer()
     const page = path.join(tmp, 'src/page.ts')
 
-    // 没装布局插件（接口为空）时，任意字符串都还能写
+    // 未安装布局插件（接口为空）时，仍允许任意字符串
     writeFileSync(page, [
       'import { defineUniPages } from \'@uni-helper/vite-plugin-uni-pages\'',
       'definePage({ layout: \'anything\' })',

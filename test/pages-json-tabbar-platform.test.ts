@@ -131,8 +131,7 @@ describe('mergePagesJson tabBar convergence across platforms', () => {
       tabBar: h5TabBar,
     }, { platform: 'mp-weixin' })
 
-    // 声明了 list 但它是空的：不算贡献任何条目，也不能拿自己的外观
-    // 属性去顶掉 H5 的
+    // 声明了空的 list：不视为贡献条目，也不得以自身外观属性覆盖 H5 的值
     const h5EmptyList = mergePagesJson(wxContent, {
       pages,
       subPackages: [],
@@ -146,9 +145,8 @@ describe('mergePagesJson tabBar convergence across platforms', () => {
   })
 
   it('tracks per-platform look-and-feel props instead of last-writer-wins', () => {
-    // 多平台 tabBar 属性评审问题的回归：H5 写 #111111，mp-weixin 写
-    // #aaaaaa。两个都得留，各自待在自己的 #ifdef 后面，不能最后写的
-    // 把另一个平台的颜色顶掉
+    // 回归：H5 写 #111111，mp-weixin 写 #aaaaaa；两者均须保留在各自的
+    // #ifdef 块中，不得以最后写入的值覆盖另一平台
     const h5Content = mergePagesJson('', {
       pages,
       subPackages: [],
@@ -330,8 +328,8 @@ describe('mergePagesJson tabBar convergence across platforms', () => {
   })
 
   it('attributes every prop of a multi-prop #ifdef block to its platforms', () => {
-    // #ifdef 多属性块的同类回归：第二个属性不再被误判成"没有条件"
-    // 而丢掉或漏出去，块里每个属性都归属于注释里列出的平台
+    // 回归：#ifdef 多属性块中的第二个属性不再被误判为无条件属性而丢失或泄漏，
+    // 块内每个属性均归属于注释中列出的平台
     const existing = [
       '{',
       '  "pages": [',
@@ -366,8 +364,7 @@ describe('mergePagesJson tabBar convergence across platforms', () => {
       },
     }, { platform: 'mp-weixin' })
 
-    // 两个属性都归属于 H5：微信运行看不见它们，也不会顶掉微信自己
-    // 的配置
+    // 两个属性均归属于 H5：微信构建不会包含这些属性，也不会覆盖微信自身配置
     expect(merged).toContain('#ifdef H5\n    "color": "#333333",')
     expect(merged).toContain('#ifdef H5\n    "selectedColor": "#444444",')
     expect(merged).toContain('"color": "#aaaaaa"')
@@ -414,7 +411,7 @@ describe('mergePagesJson tabBar convergence across platforms', () => {
     content = mergePagesJson(content, wxData, { platform: 'mp-weixin' })
     const afterFirstRotation = content
 
-    // 每一步都比，确保每次重跑都不改变文件；修复前偶数次翻转刚好
+    // 逐步比较文件字节，确认重复执行不改变文件；修复前偶数次翻转会恢复原样
     // 转回原样，只看最后一步会漏掉中间的来回变
     for (const [platform, data] of [
       ['h5', h5Data],

@@ -16,7 +16,7 @@ import { PageContext } from '../packages/core/src'
  *    被删掉的条目注释留在旧位置上，最后会挂到挪进那个位置的元素上。
  * 2. 合并后的条目可能是从 pages.json 读出来的对象，没有内部 `type`
  *    标记（本用例预置的文件就是这样），`type === 'home'` 就永远
- *    找不到目标，重排悄悄地没做。
+ *    未匹配到目标，重排被静默跳过。
  * 3. 第一个合并条目需要 `#ifdef` 块时，直接给 `before:0` 赋值会把
  *    GENERATED 标记整个换掉，而不是在它后面补。
  *
@@ -61,7 +61,7 @@ describe('pages.json home page reordering keeps comment attachment', () => {
 
   beforeEach(() => {
     // 按另一个平台的运行结果预置 pages.json，首页条目放在最后，
-    // 逼着合并结果必须重排。首页条目和扫描到的页面内容一致，所以
+    // 强制合并结果执行重排。首页条目和扫描到的页面内容一致，所以
     // 合并成一条盖住所有已记录平台（APP、H5、MP-WEIXIN）的条目。
     //
     // 第一个合并条目（app-only）只属于部分平台、要包 #ifdef，
@@ -202,7 +202,7 @@ describe('pages.json home page reordering keeps comment attachment', () => {
   it('keeps the #ifdef block of entries behind home intact when home is not last', async () => {
     // 首页在预置文件的中间：把它从数组里挪出来后，comment-json 会把
     // 后面条目的注释往前挪到它的旧位置。所以要先删掉留下来的注释符
-    // 号、再挪条目，顺序反了就会弄坏挪进那个位置的条目的
+    // 删除符号、再移动条目；若顺序相反会损坏移入该位置的条目的
     // #ifdef/#endif。
     fs.writeFileSync(
       pagesJsonPath,

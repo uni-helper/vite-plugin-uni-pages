@@ -14,7 +14,7 @@ import { mergePagesJson } from '../packages/core/src'
  *
  * 症状 2 —— 通过 `define().ifdef('mp-weixin', { type: 'home' })`
  * 声明只在某平台生效的首页时，完全没有生成按平台区分的条目；谁先写
- * 谁赢，另一个平台的首页被悄悄丢掉。
+ * 竞争结果，另一个平台的首页被静默丢弃。
  *
  * 两个症状的根源相同：比较两条配置相不相等时，内部 `type` 标记被先
  * 去掉，首页状态的变化和文件里的旧条目比出「相等」，旧对象就留了
@@ -410,7 +410,7 @@ describe('home page status across concurrent platform runs', () => {
     expect(rerunWeixin).toBe(afterAlipay)
 
     // ……再跑一次 h5 也稳定：如果重排看到"当前平台的首页已经在
-    // 第 0 位"就偷懒不排，这里会出问题——h5 的首页在第 0 位，但合并
+    // 仅检查“第 0 位”而跳过排序会导致错误——h5 的首页在第 0 位，但合并
     // 输出的顺序并不是已经排好的
     const rerunH5 = mergePagesJson(afterAlipay, alipayPages, { platform: 'h5' })
     expect(rerunH5).toBe(afterAlipay)

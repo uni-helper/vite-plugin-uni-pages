@@ -66,10 +66,8 @@ describe('evaluateDefinePage: null opt-out and platform injection', () => {
   })
 
   it('treats a no-argument definePage() as absent without throwing', async () => {
-    // 回归：definePage() 没传参数，修复前 undefined 被直接交给 babel
-    // 生成器，抛出一个看不懂的内部错误（reading 'tokens'），页面只能
-    // 靠出错后的降级路径。现在必须和"没写宏"走同一条路：页面带着
-    // 默认配置留下
+    // 回归：definePage() 未传参数时，修复前 undefined 会直接传入 babel 生成器
+    // 并抛出内部错误（reading 'tokens'）。现在按无宏处理，页面保留默认配置
     const meta = await evaluateDefinePage(sfc('definePage();'), virtualFile('no-arg.vue'), 'h5')
     expect(meta).toBeUndefined()
   })
@@ -90,10 +88,8 @@ describe('evaluateDefinePage: null opt-out and platform injection', () => {
   })
 
   it('reads the macro from the plain <script> block when setup has none', async () => {
-    // 两个 script 块并存的回归：旧代码只看 <script setup>，宏写在
-    // 普通 <script> 里时扫描读不到配置（页面悄悄用默认配置），转换
-    // 阶段却照样把宏删掉——配置丢失还不留痕迹。扫描和转换必须看同
-    // 一样的块
+    // 回归：旧代码仅检查 <script setup>；宏写在普通 <script> 中时扫描无法读取
+    // 配置（页面静默使用默认配置），而转换阶段仍会替换宏调用。扫描和转换须检查相同的块
     const code = [
       '<script lang="ts">',
       'import { shared } from \'./shared\';',

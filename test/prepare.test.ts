@@ -194,7 +194,7 @@ describe('pages.prepare()', () => {
     })
     let parsed = 0
     const parser = vi.fn(async () => {
-      // 只让 prepare() 那一轮卡住，重新生成的轮次直接完成
+      // 仅阻塞 prepare() 的那一次调用，重新生成的调用直接完成
       if (++parsed === 1) {
         entered()
         await gate

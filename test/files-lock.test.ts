@@ -8,10 +8,10 @@ import { withFileLock } from '../packages/core/src'
  * `withFileLock` 修掉的"读-改-写"并发问题的回归测试。
  *
  * 修复前只有「写」被加锁，两个进程可能都读到 pages.json、各自算出
- * 合并结果，第二次写入会悄悄丢掉第一次写入的条件编译（#ifdef）块。
+ * 合并结果，第二次写入会丢弃第一次写入的条件编译（#ifdef）块。
  *
- * `withFileLock` 在任务全程都拿着锁。本测试证明针对同一个文件的两
- * 个并发任务会一前一后地跑：拿着锁的时间段从不重叠。
+ * `withFileLock` 在任务全程持有锁。本测试验证针对同一文件的两个
+ * 并发任务串行执行，持锁时间段不重叠。
  */
 describe('withFileLock serialization', () => {
   let tmpDir: string
@@ -70,7 +70,7 @@ describe('withFileLock serialization', () => {
 
   it('serializes a burst of concurrent callers without starving any of them', async () => {
     // 回归：dev server 启动时每个页面文件触发一个监听器 `add` 事件，
-    // 几十个进程内的调用方同时抢锁。只有重试机制时，运气差的同时
+    // 多个进程内调用方同时请求锁。若仅依赖重试，部分调用方可能超时失败
     // 醒来、总错过短暂的空闲窗口并耗尽重试（"Failed to acquire
     // file lock, task aborted"）。按路径排的队列必须让每个调用方都
     // 轮得到。

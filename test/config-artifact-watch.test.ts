@@ -97,10 +97,9 @@ describe('config loader temporary artifacts never reach the watcher', () => {
     })
   })
 
-  // 过滤监听列表躲不开目录遍历：chokidar 读到新文件就会去 fs.watch 它，
-  // 所以临时产物必须一开始就不写在配置入口旁边。产物写完就删，事后
-  // 看目录里没有它并不能说明问题 —— 这里真开一个 watcher 跑一遍装载，
-  // 看有没有哪个 watch 落在临时产物上
+  // 仅过滤监听列表无法避免目录遍历：chokidar 读到新文件后会对其调用 fs.watch，
+  // 因此临时产物不应写入配置入口旁。产物在加载后立即删除，仅事后检查目录不足以证明，
+  // 本测试启动真实 watcher 并记录所有 fs.watch 调用目标。
   it('never asks the OS to watch a config loader temp file', async () => {
     const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'uni-pages-bundle-out-')))
     fs.mkdirSync(path.join(root, 'src/pages'), { recursive: true })
@@ -108,8 +107,8 @@ describe('config loader temporary artifacts never reach the watcher', () => {
     fs.writeFileSync(path.join(root, 'package.json'), '{"type":"module"}')
     fs.writeFileSync(path.join(root, 'pages.config.ts'), `export default { globalStyle: { navigationBarTitleText: 'ok' } }`)
 
-    // watch 目标整个落在 root 上：chokidar 会读目录、逐个文件 fs.watch，
-    // 临时产物只要写在 root 里就有机会被它盯上
+    // watch 目标位于 root 上：chokidar 会读取目录并逐个文件调用 fs.watch，
+    // 位于 root 内的临时产物可能被监听
     const realWatch = fs.watch
     const watched: string[] = []
     const spy = vi.spyOn(fs, 'watch').mockImplementation(((target: any, ...rest: any[]) => {

@@ -10,7 +10,7 @@ import { createPages } from '../packages/core/src'
  * 旧代码用 `relativePath.replace(extname(...), '')`：字符串替换命中的
  * 是路径里第一次出现的扩展名。目录名里带点时（如
  * `pages/my.vue/index.vue`），第一次出现的是目录名里的那段 `.vue`，
- * 结果目录名被啃掉一块、真正的扩展名反而留在末尾，页面路径变成
+ * 结果目录名被截断、真实扩展名留在末尾，页面路径变成
  * `pages/my/index.vue`。修复后只从路径末尾剥。
  */
 
