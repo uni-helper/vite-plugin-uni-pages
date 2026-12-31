@@ -32,7 +32,9 @@ export function getPageFiles(directory: string, options: ResolvedOptions): strin
   if (rules.isExcluded(absolute))
     return []
 
-  const ext = FILE_EXTENSIONS.length > 1 ? `{${FILE_EXTENSIONS.join(',')}}` : (FILE_EXTENSIONS[0] || '')
+  const ext = FILE_EXTENSIONS.length > 1
+    ? `{${FILE_EXTENSIONS.join(',')}}`
+    : (FILE_EXTENSIONS[0] || '')
 
   const files = globSync(`${escapePath(normalizePath(absolute))}/**/*.${ext}`, {
     ignore: rules.traversalIgnores,
@@ -93,7 +95,11 @@ export function checkPagesJsonFileSync(path: fs.PathLike): void {
     try {
       fs.writeFileSync(
         path,
-        JSON.stringify({ pages: [{ path: '' }] }, null, 2),
+        JSON.stringify({
+          pages: [
+            { path: '' },
+          ],
+        }, null, 2),
         { encoding: 'utf-8', flag: 'wx' },
       )
       return

@@ -17,7 +17,9 @@ describe('config loader temporary artifacts never reach the watcher', () => {
   const added: string[] = []
   const watcherStub = Object.assign(new EventEmitter(), {
     add: (paths: string[] | string) => {
-      added.push(...(Array.isArray(paths) ? paths : [paths]))
+      added.push(...(Array.isArray(paths)
+        ? paths
+        : [paths]))
     },
   })
 
@@ -46,8 +48,13 @@ describe('config loader temporary artifacts never reach the watcher', () => {
 
   it('专用目录内的产物不进入订阅或触发更新', async () => {
     const artifact = normalizeConfigPath(path.join(tmpDir, 'node_modules/.cache/uni-pages/load/output.mjs'), tmpDir)
-    ctx.pagesConfigSourcePaths = [normalizeConfigPath(path.join(tmpDir, 'pages.config.ts'), tmpDir)]
-    ctx.pagesConfigDependencyPaths = [normalizeConfigPath(path.join(tmpDir, 'leaf.ts'), tmpDir), artifact]
+    ctx.pagesConfigSourcePaths = [
+      normalizeConfigPath(path.join(tmpDir, 'pages.config.ts'), tmpDir),
+    ]
+    ctx.pagesConfigDependencyPaths = [
+      normalizeConfigPath(path.join(tmpDir, 'leaf.ts'), tmpDir),
+      artifact,
+    ]
     await ctx.setupWatcher(watcherStub as any)
     expect(added).not.toContain(artifact)
     expect(added).toContain(normalizeConfigPath(path.join(tmpDir, 'leaf.ts'), tmpDir))
@@ -57,8 +64,12 @@ describe('config loader temporary artifacts never reach the watcher', () => {
 
   describe.each(['settings.bundled_config.ts', '__unconfig_constants.ts'])('%s 是真实输入', (filename) => {
     it.each(['入口', '直接依赖', '嵌套依赖'])('%s 修改后仍触发更新', async (position) => {
-      const entry = position === '入口' ? filename : 'pages.config.ts'
-      const target = position === '嵌套依赖' ? `nested/${filename}` : filename
+      const entry = position === '入口'
+        ? filename
+        : 'pages.config.ts'
+      const target = position === '嵌套依赖'
+        ? `nested/${filename}`
+        : filename
       fs.mkdirSync(path.join(tmpDir, 'nested'))
       fs.writeFileSync(path.join(tmpDir, target), `export default { globalStyle: { navigationBarTitleText: 'before' } }`)
       if (position === '直接依赖')
@@ -69,7 +80,10 @@ describe('config loader temporary artifacts never reach the watcher', () => {
       }
       await ctx.disposeWatchers()
       mockPageWatchers()
-      ctx = new PageContext({ configSource: { files: entry, extensions: [] }, dts: false }, tmpDir, 'h5')
+      ctx = new PageContext({
+        configSource: { files: entry, extensions: [] },
+        dts: false,
+      }, tmpDir, 'h5')
       await ctx.loadUserPagesConfig()
       expect(ctx.pagesGlobConfig?.globalStyle?.navigationBarTitleText).toBe('before')
       const update = vi.spyOn(ctx, 'updatePagesJSON')
@@ -106,7 +120,15 @@ describe('config loader temporary artifacts never reach the watcher', () => {
     const server = await createServer({
       root,
       configFile: false,
-      plugins: [UniPages({ dts: false, configSource: { files: 'pages.config', transform: code => code.replace('ok', 'transformed') } })],
+      plugins: [
+        UniPages({
+          dts: false,
+          configSource: {
+            files: 'pages.config',
+            transform: code => code.replace('ok', 'transformed'),
+          },
+        }),
+      ],
       css: { postcss: {} },
       server: { middlewareMode: true, hmr: false },
       logLevel: 'silent',

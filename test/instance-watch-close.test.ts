@@ -44,7 +44,10 @@ describe('构建监听关闭后的迟到钩子', () => {
     const nextRoot = fixture('beta')
     vi.stubEnv('UNI_PLATFORM', 'h5')
     vi.stubEnv('VITE_ROOT_DIR', root)
-    const pages = UniPages({ dts: false, homePage: ['pages/alpha', 'pages/beta'] })
+    const pages = UniPages({
+      dts: false,
+      homePage: ['pages/alpha', 'pages/beta'],
+    })
     const entered = deferred()
     const resume = deferred()
     const ended = deferred()
@@ -54,33 +57,43 @@ describe('构建监听关闭后的迟到钩子', () => {
       root,
       configFile: false,
       logLevel: 'silent',
-      plugins: [pages, {
-        name: 'gate-closing-build',
-        buildStart: {
-          order: 'pre',
-          sequential: true,
-          async handler() {
-            entered.resolve()
-            await resume.promise
+      plugins: [
+        pages,
+        {
+          name: 'gate-closing-build',
+          buildStart: {
+            order: 'pre',
+            sequential: true,
+            async handler() {
+              entered.resolve()
+              await resume.promise
+            },
+          },
+          transform(code, id) {
+            if (id === '\0virtual:uni-pages')
+              oldModuleCode.push(code)
+          },
+          buildEnd() {
+            ended.resolve()
+            if (failAtEnd)
+              throw new Error('旧构建结束失败')
+          },
+          closeBundle: {
+            sequential: true,
+            handler() {
+              closed.resolve()
+            },
           },
         },
-        transform(code, id) {
-          if (id === '\0virtual:uni-pages')
-            oldModuleCode.push(code)
+      ],
+      build: {
+        ssr,
+        watch: {},
+        lib: {
+          entry: path.join(root, 'entry.js'),
+          formats: ['es'],
         },
-        buildEnd() {
-          ended.resolve()
-          if (failAtEnd)
-            throw new Error('旧构建结束失败')
-        },
-        closeBundle: {
-          sequential: true,
-          handler() {
-            closed.resolve()
-          },
-        },
-      }],
-      build: { ssr, watch: {}, lib: { entry: path.join(root, 'entry.js'), formats: ['es'] } },
+      },
     })
     if (Array.isArray(watcher) || !('on' in watcher))
       throw new Error('Expected a build watcher')
@@ -102,7 +115,9 @@ describe('构建监听关闭后的迟到钩子', () => {
         await closed.promise
 
       const routes = await server.ssrLoadModule('virtual:uni-pages')
-      expect(routes.pages).toMatchObject([{ path: 'pages/beta' }])
+      expect(routes.pages).toMatchObject([
+        { path: 'pages/beta' },
+      ])
       expect(oldModuleCode.join('\n')).not.toContain('pages/beta')
     }
     finally {
@@ -118,7 +133,10 @@ describe('构建监听关闭后的迟到钩子', () => {
     const nextRoot = fixture('beta')
     vi.stubEnv('UNI_PLATFORM', 'h5')
     vi.stubEnv('VITE_ROOT_DIR', root)
-    const pages = UniPages({ dts: false, homePage: ['pages/alpha', 'pages/beta'] })
+    const pages = UniPages({
+      dts: false,
+      homePage: ['pages/alpha', 'pages/beta'],
+    })
     const secondStarted = deferred()
     const invalidated = deferred()
     const resume = deferred()
@@ -130,35 +148,38 @@ describe('构建监听关闭后的迟到钩子', () => {
       root,
       configFile: false,
       logLevel: 'silent',
-      plugins: [pages, {
-        name: 'gate-queued-build',
-        buildStart: {
-          order: 'pre',
-          sequential: true,
-          async handler() {
-            generation++
-            if (generation === 2) {
-              secondStarted.resolve()
-              await resume.promise
-            }
+      plugins: [
+        pages,
+        {
+          name: 'gate-queued-build',
+          buildStart: {
+            order: 'pre',
+            sequential: true,
+            async handler() {
+              generation++
+              if (generation === 2) {
+                secondStarted.resolve()
+                await resume.promise
+              }
+            },
           },
-        },
-        transform(code, id) {
-          if (id === '\0virtual:uni-pages')
-            oldModuleCode.push(code)
-        },
-        buildEnd() {
-          if (generation === 3)
-            throw new Error('旧监听的排队构建失败')
-        },
-        closeBundle: {
-          sequential: true,
-          handler() {
+          transform(code, id) {
+            if (id === '\0virtual:uni-pages')
+              oldModuleCode.push(code)
+          },
+          buildEnd() {
             if (generation === 3)
-              thirdClosed.resolve()
+              throw new Error('旧监听的排队构建失败')
+          },
+          closeBundle: {
+            sequential: true,
+            handler() {
+              if (generation === 3)
+                thirdClosed.resolve()
+            },
           },
         },
-      }],
+      ],
       build: {
         watch: {
           chokidar: { usePolling: true, interval: 20 },
@@ -167,7 +188,10 @@ describe('构建监听关闭后的迟到钩子', () => {
               invalidated.resolve()
           },
         },
-        lib: { entry: path.join(root, 'entry.js'), formats: ['es'] },
+        lib: {
+          entry: path.join(root, 'entry.js'),
+          formats: ['es'],
+        },
       },
     })
     if (Array.isArray(watcher) || !('on' in watcher))
@@ -203,7 +227,9 @@ describe('构建监听关闭后的迟到钩子', () => {
       await thirdClosed.promise
       expect(generation).toBe(3)
       const routes = await server.ssrLoadModule('virtual:uni-pages')
-      expect(routes.pages).toMatchObject([{ path: 'pages/beta' }])
+      expect(routes.pages).toMatchObject([
+        { path: 'pages/beta' },
+      ])
       expect(oldModuleCode.join('\n')).not.toContain('pages/beta')
     }
     finally {

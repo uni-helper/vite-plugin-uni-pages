@@ -63,7 +63,9 @@ describe('page macro evaluation failure surfaces a warning', () => {
 
       const ctx = new PageContext({ dir: 'src/pages', dts: false }, dir, 'h5')
       const warnings: string[] = []
-      ctx.setLogger({ warn: (message: string) => warnings.push(String(message)) } as any)
+      ctx.setLogger({
+        warn: (message: string) => warnings.push(String(message)),
+      } as any)
 
       await ctx.scanAndMerge()
       expect(warnings.filter(message => message.includes('boom on retry'))).toHaveLength(1)

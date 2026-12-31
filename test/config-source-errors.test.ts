@@ -13,7 +13,9 @@ it('定位说明不能用只读 stack 的写入错误替换配置异常', async 
   vi.stubGlobal('__uniPagesConfigError', original)
   fixture.write('pages.config.ts', `throw globalThis.__uniPagesConfigError; export default {}`)
 
-  await expect(new PagesConfigLoader(fixture.root).load([{ files: 'pages.config.ts', extensions: [] }])).rejects.toBe(original)
+  await expect(new PagesConfigLoader(fixture.root).load([
+    { files: 'pages.config.ts', extensions: [] },
+  ])).rejects.toBe(original)
   expect(original.stack).toBe(stack)
   expect(fs.readdirSync(fixture.path('node_modules/.cache/uni-pages'))).toEqual([])
 })
@@ -34,7 +36,9 @@ it.each([false, true])('执行异常的说明只写入一次，stack 已读取�
     export default {}
   `)
 
-  const error = await new PagesConfigLoader(fixture.root).load([{ files: 'pages.config.ts', extensions: [] }]).then(() => undefined, (error: Error) => error)
+  const error = await new PagesConfigLoader(fixture.root).load([
+    { files: 'pages.config.ts', extensions: [] },
+  ]).then(() => undefined, (error: Error) => error)
   const note = 'The error happened while evaluating the config generated from pages.config.ts'
   expect(error).toBe(original)
   expect(error?.message.match(/The error happened/g)).toHaveLength(1)
@@ -56,18 +60,26 @@ it('stack 访问器抛错时保留原配置异常并清理产物', async () => {
   vi.stubGlobal('__uniPagesConfigError', original)
   fixture.write('pages.config.ts', `throw globalThis.__uniPagesConfigError; export default {}`)
 
-  await expect(new PagesConfigLoader(fixture.root).load([{ files: 'pages.config.ts', extensions: [] }])).rejects.toBe(original)
+  await expect(new PagesConfigLoader(fixture.root).load([
+    { files: 'pages.config.ts', extensions: [] },
+  ])).rejects.toBe(original)
   expect(original.message).toBe('config failed')
   expect(Object.getOwnPropertyDescriptor(original, 'stack')?.get).toBe(getStack)
   expect(getStack).toHaveBeenCalledOnce()
   expect(fs.readdirSync(fixture.path('node_modules/.cache/uni-pages'))).toEqual([])
 })
 
-it.each([null, 'config failed', Object.freeze({ reason: 'config failed' })])('非 Error 异常保持原值并清理产物：%j', async (original) => {
+it.each([
+  null,
+  'config failed',
+  Object.freeze({ reason: 'config failed' }),
+])('非 Error 异常保持原值并清理产物：%j', async (original) => {
   const fixture = createFixture('uni-pages-config-error-')
   vi.stubGlobal('__uniPagesConfigError', original)
   fixture.write('pages.config.ts', `throw globalThis.__uniPagesConfigError; export default {}`)
 
-  await expect(new PagesConfigLoader(fixture.root).load([{ files: 'pages.config.ts', extensions: [] }])).rejects.toBe(original)
+  await expect(new PagesConfigLoader(fixture.root).load([
+    { files: 'pages.config.ts', extensions: [] },
+  ])).rejects.toBe(original)
   expect(fs.readdirSync(fixture.path('node_modules/.cache/uni-pages'))).toEqual([])
 })

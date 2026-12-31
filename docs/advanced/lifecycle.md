@@ -14,7 +14,9 @@ import UniPages from '@uni-helper/vite-plugin-uni-pages'
 import { build } from 'vite'
 
 const pages = UniPages()
-const config = { plugins: [pages] }
+const config = {
+  plugins: [pages]
+}
 
 await build(config)
 await writeFile('src/pages/detail.vue', '<template><view>详情</view></template>')
@@ -55,13 +57,18 @@ await build(config) // 包含新增的 detail 页面
 通过 Vite JavaScript API 使用构建监听时，应在首轮构建已经启动后再关闭 watcher，例如等待首个 `END` 事件：
 
 ```ts
-const watcher = await build({ ...config, build: { watch: {} } })
+const watcher = await build({
+  ...config,
+  build: { watch: {} }
+})
 
 await new Promise((resolve, reject) => {
   const onEvent = (event) => {
     if (event.code === 'END' || event.code === 'ERROR') {
       watcher.off('event', onEvent)
-      event.code === 'END' ? resolve() : reject(event.error)
+      event.code === 'END'
+        ? resolve()
+        : reject(event.error)
     }
   }
   watcher.on('event', onEvent)

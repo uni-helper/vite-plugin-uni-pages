@@ -30,7 +30,12 @@ it('keeps the existing pages.json when reading it fails', async () => {
 
   await expect(writePagesJson(
     file,
-    { pages: [{ path: 'pages/index/index' }], subPackages: [] },
+    {
+      pages: [
+        { path: 'pages/index/index' },
+      ],
+      subPackages: [],
+    },
     { platform: 'mp-weixin' },
   )).rejects.toThrow('busy')
 
@@ -41,11 +46,18 @@ it('starts from an empty file when pages.json does not exist', async () => {
   const file = fixture()
   const result = await writePagesJson(
     file,
-    { pages: [{ path: 'pages/index/index' }], subPackages: [] },
+    {
+      pages: [
+        { path: 'pages/index/index' },
+      ],
+      subPackages: [],
+    },
     { platform: 'mp-weixin' },
   )
 
   expect(result?.updated).toBe(true)
   const parsed = cjParse(fs.readFileSync(file, 'utf-8')) as unknown as { pages: { path: string }[] }
-  expect(parsed.pages).toEqual([{ path: 'pages/index/index' }])
+  expect(parsed.pages).toEqual([
+    { path: 'pages/index/index' },
+  ])
 })

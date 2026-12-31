@@ -38,12 +38,17 @@ export function getDeclaration(input: DeclarationInput): string {
   const tabBarPathSet = new Set(tabBarRawPaths)
   // tab 页只能 switchTab 进入，不应出现在 navigateTo/redirectTo 的
   // url 类型里
-  const allPagePaths = [...input.pages.filter(page => !tabBarPathSet.has(page.path)).map(v => `"/${v.path}"`), ...subPagePaths]
+  const allPagePaths = [
+    ...input.pages.filter(page => !tabBarPathSet.has(page.path)).map(v => `"/${v.path}"`),
+    ...subPagePaths,
+  ]
   const tabBarPagePaths = tabBarRawPaths.map(p => `"/${p}"`)
   // 一个页面都没有时（全新项目，或所有页面都通过 definePage(null)
   // 退出），没有路径字面量可列：回退成 string，生成的 d.ts 仍然是
   // 合法的 TypeScript，而不是 `type _LocationUrl = ;` 这样的坏代码
-  const locationUrlType = allPagePaths.length > 0 ? allPagePaths.join(' |\n  ') : 'string'
+  const locationUrlType = allPagePaths.length > 0
+    ? allPagePaths.join(' |\n  ')
+    : 'string'
   const code = `/* eslint-disable */
 // biome-ignore-all lint: disable
 /* prettier-ignore */
@@ -63,7 +68,9 @@ interface NavigateToOptions {
 interface RedirectToOptions extends NavigateToOptions {}
 
 interface SwitchTabOptions {
-  ${tabBarPagePaths.length ? `url: ${tabBarPagePaths.join(' | ')}` : ''}
+  ${tabBarPagePaths.length
+    ? `url: ${tabBarPagePaths.join(' | ')}`
+    : ''}
 }
 
 type ReLaunchOptions = NavigateToOptions | SwitchTabOptions;
@@ -102,7 +109,9 @@ async function writeFile(filePath: string, content: string): Promise<void> {
  * @param filepath - 声明文件输出路径
  */
 export async function writeDeclaration(input: DeclarationInput, filepath: string): Promise<void> {
-  const originalContent = existsSync(filepath) ? await readFile(filepath, 'utf-8') : ''
+  const originalContent = existsSync(filepath)
+    ? await readFile(filepath, 'utf-8')
+    : ''
 
   const code = getDeclaration(input)
   if (!code)

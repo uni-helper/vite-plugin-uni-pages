@@ -10,7 +10,9 @@ import { PageContext } from '../packages/core/src/context'
 let root: string
 let ctx: PageContext
 let updates: MockInstance<PageContext['updatePagesJSON']>
-const watcher = Object.assign(new EventEmitter(), { add: vi.fn() })
+const watcher = Object.assign(new EventEmitter(), {
+  add: vi.fn(),
+})
 const write = (file: string, content: string): void => fs.writeFileSync(path.join(root, file), content)
 const config = (dependency: string): string => `import { title } from './${dependency}'; export default { globalStyle: { navigationBarTitleText: title } }`
 
@@ -47,9 +49,13 @@ afterEach(async () => {
 describe('连续失败后的配置恢复监听', () => {
   it.each(['a.ts', 'a/custom.ts'])('连续编译失败后忽略旧恢复文件 %s，保留当前恢复能力', async (obsoleteFile) => {
     write('pages.config.ts', config('a'))
-    expect(await dispatch('change', 'pages.config.ts')).toMatchObject([{ status: 'rejected' }])
+    expect(await dispatch('change', 'pages.config.ts')).toMatchObject([
+      { status: 'rejected' },
+    ])
     write('pages.config.ts', config('b'))
-    expect(await dispatch('change', 'pages.config.ts')).toMatchObject([{ status: 'rejected' }])
+    expect(await dispatch('change', 'pages.config.ts')).toMatchObject([
+      { status: 'rejected' },
+    ])
     expect(outputTitle()).toBe('initial')
 
     fs.mkdirSync(path.dirname(path.join(root, obsoleteFile)), { recursive: true })
@@ -57,11 +63,15 @@ describe('连续失败后的配置恢复监听', () => {
     expect(await dispatch('add', obsoleteFile)).toEqual([])
 
     write('leaf.ts', `export const title = 'previous'`)
-    expect(await dispatch('change', 'leaf.ts')).toMatchObject([{ status: 'rejected' }])
+    expect(await dispatch('change', 'leaf.ts')).toMatchObject([
+      { status: 'rejected' },
+    ])
     expect(outputTitle()).toBe('initial')
 
     write('b.ts', `export const title = 'recovered'`)
-    expect(await dispatch('add', 'b.ts')).toEqual([{ status: 'fulfilled', value: true }])
+    expect(await dispatch('add', 'b.ts')).toEqual([
+      { status: 'fulfilled', value: true },
+    ])
     expect(outputTitle()).toBe('recovered')
     expect(await dispatch('change', 'leaf.ts')).toEqual([])
     expect(await dispatch('change', obsoleteFile)).toEqual([])
@@ -73,20 +83,28 @@ describe('连续失败后的配置恢复监听', () => {
   ])('连续$failure失败后忽略旧失败依赖，保留当前依赖的恢复能力', async ({ code }) => {
     write('a.ts', code)
     write('pages.config.ts', config('a.ts'))
-    expect(await dispatch('change', 'pages.config.ts')).toMatchObject([{ status: 'rejected' }])
+    expect(await dispatch('change', 'pages.config.ts')).toMatchObject([
+      { status: 'rejected' },
+    ])
     write('b.ts', code)
     write('pages.config.ts', config('b.ts'))
-    expect(await dispatch('change', 'pages.config.ts')).toMatchObject([{ status: 'rejected' }])
+    expect(await dispatch('change', 'pages.config.ts')).toMatchObject([
+      { status: 'rejected' },
+    ])
     expect(outputTitle()).toBe('initial')
 
     write('a.ts', `export const title = 'obsolete'`)
     expect(await dispatch('change', 'a.ts')).toEqual([])
     write('leaf.ts', `export const title = 'previous'`)
-    expect(await dispatch('change', 'leaf.ts')).toMatchObject([{ status: 'rejected' }])
+    expect(await dispatch('change', 'leaf.ts')).toMatchObject([
+      { status: 'rejected' },
+    ])
     expect(outputTitle()).toBe('initial')
 
     write('b.ts', `export const title = 'recovered'`)
-    expect(await dispatch('change', 'b.ts')).toEqual([{ status: 'fulfilled', value: true }])
+    expect(await dispatch('change', 'b.ts')).toEqual([
+      { status: 'fulfilled', value: true },
+    ])
     expect(outputTitle()).toBe('recovered')
     expect(await dispatch('change', 'leaf.ts')).toEqual([])
     expect(await dispatch('change', 'a.ts')).toEqual([])

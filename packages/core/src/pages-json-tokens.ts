@@ -22,8 +22,7 @@ export function lineComment(value: string): CommentLineToken {
  */
 export function findConditionalComment(beforeComments: CommentToken[] | undefined): CommentLineToken | undefined {
   return beforeComments?.find((comment): comment is CommentLineToken =>
-    comment.type !== 'BlankLine' && /^#(?:ifdef|ifndef)/.test(comment.value.trim()),
-  )
+    comment.type !== 'BlankLine' && /^#(?:ifdef|ifndef)/.test(comment.value.trim()))
 }
 
 /**

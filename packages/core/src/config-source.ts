@@ -10,7 +10,14 @@ import { babelParse, walkAST } from 'ast-kit'
 import { transform } from 'esbuild'
 
 /** 加载器给 import.meta 提供取值的成员，其余成员保持 undefined */
-const providedMetaMembers = new Set(['dirname', 'env', 'filename', 'main', 'resolve', 'url'])
+const providedMetaMembers = new Set([
+  'dirname',
+  'env',
+  'filename',
+  'main',
+  'resolve',
+  'url',
+])
 
 /** 一处访问了加载器未提供成员的 import.meta 表达式 */
 export interface ConfigMetaWarning {
@@ -36,7 +43,13 @@ function findUnprovidedMetaMembers(code: string, filename: string): ConfigMetaWa
   if (!code.includes('import.meta'))
     return []
   const extension = path.extname(filename).slice(1)
-  const lang = extension === 'tsx' ? 'tsx' : extension === 'jsx' ? 'jsx' : /^(?:ts|mts|cts)$/.test(extension) ? 'ts' : 'js'
+  const lang = extension === 'tsx'
+    ? 'tsx'
+    : extension === 'jsx'
+      ? 'jsx'
+      : /^(?:ts|mts|cts)$/.test(extension)
+        ? 'ts'
+        : 'js'
   let ast: ReturnType<typeof babelParse>
   try {
     ast = babelParse(code, lang, { allowReturnOutsideFunction: true })
@@ -53,10 +66,17 @@ function findUnprovidedMetaMembers(code: string, filename: string): ConfigMetaWa
         return
       const member = node.property.type === 'Identifier'
         ? node.property.name
-        : node.property.type === 'StringLiteral' ? node.property.value : undefined
+        : node.property.type === 'StringLiteral'
+          ? node.property.value
+          : undefined
       if (member === undefined || providedMetaMembers.has(member))
         return
-      warnings.push({ file: filename, line: node.loc?.start.line ?? 0, column: (node.loc?.start.column ?? 0) + 1, member })
+      warnings.push({
+        file: filename,
+        line: node.loc?.start.line ?? 0,
+        column: (node.loc?.start.column ?? 0) + 1,
+        member,
+      })
     },
   })
   return warnings
@@ -105,7 +125,11 @@ export async function transformConfigSource(code: string, filename: string, runt
   const metaName = `${prefix}_meta`
   const importName = `${prefix}_import`
   const extension = path.extname(filename).slice(1)
-  const loader: Loader = extension === 'jsx' || extension === 'tsx' ? extension : /^(?:c|m)?js$/.test(extension) ? 'js' : 'ts'
+  const loader: Loader = extension === 'jsx' || extension === 'tsx'
+    ? extension
+    : /^(?:c|m)?js$/.test(extension)
+      ? 'js'
+      : 'ts'
   // 路径和 URL 每模块各自一份：同一个文件里 __dirname、import.meta.url
   // 和 require 的相对解析都必须以这个模块自己的位置为准
   const directory = path.dirname(filename)
@@ -128,8 +152,14 @@ export async function transformConfigSource(code: string, filename: string, runt
     enter(node) {
       if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && node.callee.name === requireName && isBundledSpecifier(node.arguments[0]))
         node.callee.name = 'require'
-      if (node.type === 'ImportExpression' && !isBundledSpecifier(node.source))
-        this.replace(callExpression(identifier(importName), [node.source, ...node.options ? [node.options] : []]))
+      if (node.type === 'ImportExpression' && !isBundledSpecifier(node.source)) {
+        this.replace(callExpression(identifier(importName), [
+          node.source,
+          ...node.options
+            ? [node.options]
+            : [],
+        ]))
+      }
     },
   })
   // 公共助手复用同一份实现；env 由 runtime 模块统一导出，各模块拿到的是同一个对象
@@ -141,7 +171,11 @@ const ${importName} = (specifier, options) => ${prefix}_importFrom(specifier, ${
 `, 'js')
   removePropertiesDeep(helpers)
   ast.body.unshift(...helpers.body)
-  const output = babelGenerate(ast, { sourceMaps: true, sourceFileName: filename, inputSourceMap: JSON.parse(result.map) }, result.code)
+  const output = babelGenerate(ast, {
+    sourceMaps: true,
+    sourceFileName: filename,
+    inputSourceMap: JSON.parse(result.map),
+  }, result.code)
   return {
     code: `${output.code}\n//# sourceMappingURL=data:application/json;base64,${Buffer.from(JSON.stringify(output.map)).toString('base64')}`,
     // 成员问题要在替换前查：define 跑完 import.meta 已经不在 AST 里了
@@ -168,7 +202,12 @@ export async function configRuntimeSource(env: Record<string, unknown>, define: 
     const transformed = await transform(`const overrides = { ${values.join(', ')} };`, {
       loader: 'js',
       target: 'node22',
-      define: Object.fromEntries(overrides.map(([key, value]) => [key, typeof value === 'string' ? value : JSON.stringify(value) ?? 'undefined'])),
+      define: Object.fromEntries(overrides.map(([key, value]) => [
+        key,
+        typeof value === 'string'
+          ? value
+          : JSON.stringify(value) ?? 'undefined',
+      ])),
     })
     envSource += `
 ${transformed.code}

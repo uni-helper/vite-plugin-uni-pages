@@ -38,15 +38,21 @@ function skipJsoncFiller(content: string, index: number, comments?: string[]): n
     }
     if (ch === '/' && content[i + 1] === '/') {
       const end = content.indexOf('\n', i)
-      const stop = end === -1 ? content.length : end
+      const stop = end === -1
+        ? content.length
+        : end
       comments?.push(content.slice(i + 2, stop).trim())
       i = stop
       continue
     }
     if (ch === '/' && content[i + 1] === '*') {
       const end = content.indexOf('*/', i + 2)
-      const stop = end === -1 ? content.length : end + 2
-      comments?.push(content.slice(i + 2, end === -1 ? content.length : end).trim())
+      const stop = end === -1
+        ? content.length
+        : end + 2
+      comments?.push(content.slice(i + 2, end === -1
+        ? content.length
+        : end).trim())
       i = stop
       continue
     }
@@ -115,7 +121,10 @@ function scanJsonValue(content: string, start: number): number {
 function readJsonStringToken(content: string, start: number): [string, number] | null {
   const end = scanJsonString(content, start)
   try {
-    return [JSON.parse(content.slice(start, end)) as string, end]
+    return [
+      JSON.parse(content.slice(start, end)) as string,
+      end,
+    ]
   }
   catch {
     return null
@@ -135,7 +144,9 @@ function readJsonStringToken(content: string, start: number): [string, number] |
 export function extractTabBarProps(content: string): Map<string, RawTabBarProp[]> | undefined {
   // 编辑器可能带 BOM 保存；comment-json 能解析 BOM，文本扫描也必须
   // 跳过它，否则整个 tabBar 属性区被当成读不懂，其他平台的值会被删
-  let i = skipJsoncFiller(content, content.charCodeAt(0) === 0xFEFF ? 1 : 0)
+  let i = skipJsoncFiller(content, content.charCodeAt(0) === 0xFEFF
+    ? 1
+    : 0)
   if (content[i] !== '{')
     return undefined
   i = skipJsoncFiller(content, i + 1)
@@ -245,9 +256,18 @@ function parseTabBarProps(content: string, interiorStart: number): Map<string, R
           condition,
           ...beforeComments.filter(c => !/^#(?:ifdef|ifndef|endif)/.test(c.trim())),
         ]
-        storedAfter = ['#endif', ...afterComments.filter(c => !c.trim().startsWith('#endif'))]
+        storedAfter = [
+          '#endif',
+          ...afterComments.filter(c => !c.trim().startsWith('#endif')),
+        ]
       }
-      const raw: RawTabBarProp = { key, value, condition, beforeComments: storedBefore, afterComments: storedAfter }
+      const raw: RawTabBarProp = {
+        key,
+        value,
+        condition,
+        beforeComments: storedBefore,
+        afterComments: storedAfter,
+      }
       const variants = props.get(key) || []
       variants.push(raw)
       props.set(key, variants)

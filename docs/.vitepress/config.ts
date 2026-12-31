@@ -74,10 +74,22 @@ export default defineConfig({
   description: '用 TypeScript 约定式生成 uni-app 的 pages.json。',
   lang: 'zh-CN',
   head: [
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }],
-    ['meta', { name: 'og:type', content: 'website' }],
-    ['meta', { name: 'og:locale', content: 'zh_cn' }],
-    ['meta', { name: 'og:site_name', content: 'Vite Plugin Uni Pages' }],
+    [
+      'link',
+      { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' },
+    ],
+    [
+      'meta',
+      { name: 'og:type', content: 'website' },
+    ],
+    [
+      'meta',
+      { name: 'og:locale', content: 'zh_cn' },
+    ],
+    [
+      'meta',
+      { name: 'og:site_name', content: 'Vite Plugin Uni Pages' },
+    ],
     [
       'meta',
       {

@@ -52,7 +52,12 @@ describe('definePage can use imports from both script blocks', () => {
       'utf-8',
     )
 
-    const ctx = new PageContext({ dir: 'cross', outDir: '.', dts: false, homePage: 'cross/page' }, tmpDir, 'h5')
+    const ctx = new PageContext({
+      dir: 'cross',
+      outDir: '.',
+      dts: false,
+      homePage: 'cross/page',
+    }, tmpDir, 'h5')
     const warn = vi.fn()
     ctx.setLogger({ warn } as any)
     await ctx.updatePagesJSON()

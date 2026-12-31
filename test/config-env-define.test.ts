@@ -43,8 +43,18 @@ async function buildTitle(root: string, define: Record<string, unknown>): Promis
     logLevel: 'silent',
     mode: 'staging',
     define,
-    plugins: [UniPages({ dts: false })],
-    build: { write: false, minify: false, lib: { entry: path.join(root, 'entry.ts'), formats: ['es'], fileName: () => 'entry.mjs' } },
+    plugins: [
+      UniPages({ dts: false }),
+    ],
+    build: {
+      write: false,
+      minify: false,
+      lib: {
+        entry: path.join(root, 'entry.ts'),
+        formats: ['es'],
+        fileName: () => 'entry.mjs',
+      },
+    },
   }) as Rollup.RollupOutput[]
   const entry = result[0].output.find(output => output.type === 'chunk' && output.isEntry) as Rollup.OutputChunk
   const app = await import(`data:text/javascript;base64,${Buffer.from(entry.code).toString('base64')}`)
@@ -53,13 +63,18 @@ async function buildTitle(root: string, define: Record<string, unknown>): Promis
 
 it('同一共享模块在应用和配置图中都使用 define 的环境覆盖', async () => {
   const root = fixture()
-  const appTitle = await buildTitle(root, { 'import.meta.env.VITE_TITLE': JSON.stringify('from-define') })
+  const appTitle = await buildTitle(root, {
+    'import.meta.env.VITE_TITLE': JSON.stringify('from-define'),
+  })
   expect(appTitle).toBe('from-define')
   expect(title(root)).toBe(appTitle)
 })
 
 it.each([
-  { expression: JSON.stringify('static'), expected: 'static' },
+  {
+    expression: JSON.stringify('static'),
+    expected: 'static',
+  },
   { expression: `import.meta.url.endsWith('/pages.config.ts') ? 'source' : 'bundle'`, expected: 'source' },
   { expression: 'import.meta.env.VITE_TITLE', expected: 'from-env-file' },
 ])('没有读取的浏览器环境定义不影响配置：$expression', async ({ expression, expected }) => {
@@ -73,7 +88,9 @@ it.each([
 it.each(['freeze', 'seal'])('对 env 执行 Object.%s 后仍可读取覆盖值', async (operation) => {
   const root = fixture()
   fs.writeFileSync(path.join(root, 'shared.ts'), `const env = Object.${operation}(import.meta.env); export const title = env.VITE_TITLE`)
-  const appTitle = await buildTitle(root, { 'import.meta.env.VITE_TITLE': JSON.stringify('readable') })
+  const appTitle = await buildTitle(root, {
+    'import.meta.env.VITE_TITLE': JSON.stringify('readable'),
+  })
   expect(appTitle).toBe('readable')
   expect(title(root)).toBe(appTitle)
 })
@@ -132,8 +149,18 @@ it.each(['build', 'serve'])('%s 保留环境覆盖的值类型、标识符语义
       mode: 'staging',
       envPrefix: ['VITE_', 'APP_'],
       define,
-      plugins: [UniPages({ dts: false })],
-      build: { write: false, minify: false, lib: { entry: path.join(root, 'entry.ts'), formats: ['es'], fileName: () => 'entry.mjs' } },
+      plugins: [
+        UniPages({ dts: false }),
+      ],
+      build: {
+        write: false,
+        minify: false,
+        lib: {
+          entry: path.join(root, 'entry.ts'),
+          formats: ['es'],
+          fileName: () => 'entry.mjs',
+        },
+      },
     }) as Rollup.RollupOutput[]
     const entry = result[0].output.find(output => output.type === 'chunk' && output.isEntry) as Rollup.OutputChunk
     const app = await import(`data:text/javascript;base64,${Buffer.from(entry.code).toString('base64')}`)
@@ -148,7 +175,9 @@ it.each(['build', 'serve'])('%s 保留环境覆盖的值类型、标识符语义
       mode: 'staging',
       envPrefix: ['VITE_', 'APP_'],
       define,
-      plugins: [UniPages({ dts: false })],
+      plugins: [
+        UniPages({ dts: false }),
+      ],
       server: { middlewareMode: true, watch: null, hmr: false },
     })
     try {

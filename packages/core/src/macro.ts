@@ -131,10 +131,20 @@ function parseSfcBlocks(code: string, filename: string, vaporOverride?: boolean)
     try {
       const lang = resolveScriptLang(script.lang, filename, vapor, setup, uniAppX)
       const body = babelParse(script.content, lang).body
-      blocks.push({ name, body, imports: findImports(body) })
+      blocks.push({
+        name,
+        body,
+        imports: findImports(body),
+      })
     }
     catch (error: unknown) {
-      blocks.push({ name, body: [], imports: [], error, fatal: error instanceof UnsupportedScriptError })
+      blocks.push({
+        name,
+        body: [],
+        imports: [],
+        error,
+        fatal: error instanceof UnsupportedScriptError,
+      })
     }
   }
 
@@ -193,12 +203,17 @@ export async function evaluateDefinePage(
     // 写成函数的 definePage 会收到当前平台和一个 define() 帮手，
     // 用户不用自己读 process.env.UNI_PLATFORM 就能按平台写不同配置
     const parsedMeta = typeof parsed === 'function'
-      ? await parsed({ platform, define: (base: Record<string, any>) => new DefineConditional(base) })
+      ? await parsed({
+          platform,
+          define: (base: Record<string, any>) => new DefineConditional(base),
+        })
       : parsed
 
     // define() 写的条件配置马上在这里按当前平台算出结果，
     // 后面的步骤只会见到普通对象
-    const resolvedMeta = isConditional(parsedMeta) ? parsedMeta.resolve(platform) : parsedMeta
+    const resolvedMeta = isConditional(parsedMeta)
+      ? parsedMeta.resolve(platform)
+      : parsedMeta
 
     // 显式 null 表示该页面在本平台退出 pages.json
     if (resolvedMeta === null)
@@ -494,7 +509,9 @@ async function parseCode(options: { imports: string[], code: string, filename: s
     // `exports.default = null`；如果用 `||` 取值，null 会被当成
     // "没有值"而丢掉，所以要看属性在不在，而不是看值是不是真的
     const exportsObj = vmContext.exports as any
-    return 'default' in exportsObj ? exportsObj.default : exportsObj
+    return 'default' in exportsObj
+      ? exportsObj.default
+      : exportsObj
   }
   catch (error: any) {
     throw new Error(`EXEC SCRIPT FAIL IN ${filename}: ${error.message} \n\n${jsCode}\n\n`)

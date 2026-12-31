@@ -48,7 +48,12 @@ describe('withUniPlatform prefers the suffixed page over the base page', () => {
 
   it('writes the suffixed page config for the current platform', async () => {
     const ctx = new PageContext(
-      { dir: 'src/pages', outDir: 'src', homePage: 'pages/index', dts: false },
+      {
+        dir: 'src/pages',
+        outDir: 'src',
+        homePage: 'pages/index',
+        dts: false,
+      },
       tmpDir,
       'h5',
     )

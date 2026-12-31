@@ -10,7 +10,10 @@ import { PageSourceWatch } from '../packages/core/src/page-watch'
 
 vi.mock('node:fs', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs')>()
-  return { ...actual, existsSync: vi.fn(actual.existsSync) }
+  return {
+    ...actual,
+    existsSync: vi.fn(actual.existsSync),
+  }
 })
 
 let root: string
@@ -20,13 +23,19 @@ let realpath: MockInstance<typeof fs.realpathSync.native>
 interface OutputConfig {
   globalStyle?: { navigationBarTitleText: string }
 }
-const watcher = Object.assign(new EventEmitter(), { add: vi.fn() })
+const watcher = Object.assign(new EventEmitter(), {
+  add: vi.fn(),
+})
 const write = (file: string, content: string): void => fs.writeFileSync(path.join(root, file), content)
 const output = (): OutputConfig => parse<OutputConfig>(fs.readFileSync(path.join(root, 'src/pages.json'), 'utf8'))
 
 function config(filename: string, title: string): string {
-  const value = JSON.stringify({ globalStyle: { navigationBarTitleText: title } })
-  return filename.endsWith('.ts') ? `export default ${value}` : value
+  const value = JSON.stringify({
+    globalStyle: { navigationBarTitleText: title },
+  })
+  return filename.endsWith('.ts')
+    ? `export default ${value}`
+    : value
 }
 
 async function start(filename = 'pages.config.ts'): Promise<void> {
@@ -37,7 +46,11 @@ async function start(filename = 'pages.config.ts'): Promise<void> {
     configSource: {
       files: filename,
       extensions: [],
-      ...filename.endsWith('.custom') ? { parser: (file: string) => JSON.parse(fs.readFileSync(file, 'utf8')) } : {},
+      ...filename.endsWith('.custom')
+        ? {
+            parser: (file: string) => JSON.parse(fs.readFileSync(file, 'utf8')),
+          }
+        : {},
     },
   }, root, 'h5')
   await ctx.updatePagesJSON()
@@ -90,7 +103,12 @@ describe('配置 watcher 路径匹配开销', () => {
     expect(output().globalStyle?.navigationBarTitleText).toBe('updated')
   })
 
-  it.each(['pages.config', 'pages.custom', 'pages.config.ts', 'pages.config.json'])('已知入口 %s 的事件匹配不查询文件系统', async (filename) => {
+  it.each([
+    'pages.config',
+    'pages.custom',
+    'pages.config.ts',
+    'pages.config.json',
+  ])('已知入口 %s 的事件匹配不查询文件系统', async (filename) => {
     await start(filename)
     write(filename, config(filename, 'updated'))
 
@@ -128,7 +146,9 @@ describe('配置 watcher 路径匹配开销', () => {
   it.each(['file', 'directory'] as const)('%s 符号链接事件未直接命中时仍按真实路径更新配置', async (kind) => {
     const filename = 'config/pages.config.ts'
     await start(filename)
-    const alias = kind === 'file' ? 'alias.custom' : 'linked/pages.config.ts'
+    const alias = kind === 'file'
+      ? 'alias.custom'
+      : 'linked/pages.config.ts'
     if (kind === 'file')
       fs.symlinkSync(path.join(root, filename), path.join(root, alias), 'file')
     else

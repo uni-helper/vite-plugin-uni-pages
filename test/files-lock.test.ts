@@ -45,7 +45,10 @@ describe('withFileLock serialization', () => {
     }
 
     // 近乎同时启动两个任务。它们绝不能交错。
-    await Promise.all([task('A'), task('B')])
+    await Promise.all([
+      task('A'),
+      task('B'),
+    ])
 
     // 合法的串行化：要么 A 先 B 后，要么 B 先 A 后，绝不交错。
     const ok = log.join(',') === 'A,end-A,B,end-B' || log.join(',') === 'B,end-B,A,end-A'

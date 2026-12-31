@@ -113,7 +113,12 @@ describe('pages.json home page reordering keeps comment attachment', () => {
 
   it('moves home first without stranding comments or overwriting the generation marker', async () => {
     const ctx = new PageContext(
-      { dir: 'src/pages', outDir: 'src', homePage: 'pages/index', dts: false },
+      {
+        dir: 'src/pages',
+        outDir: 'src',
+        homePage: 'pages/index',
+        dts: false,
+      },
       tmpDir,
       'mp-weixin',
     )
@@ -164,12 +169,22 @@ describe('pages.json home page reordering keeps comment attachment', () => {
     const paths = pages
       .filter((p): p is CommentObject => typeof p === 'object' && p !== null)
       .map(p => p.path)
-    expect(paths).toEqual(['pages/index', 'pages/app-only', 'pages/about', 'pages/settings'])
+    expect(paths).toEqual([
+      'pages/index',
+      'pages/app-only',
+      'pages/about',
+      'pages/settings',
+    ])
   })
 
   it('keeps the output stable across consecutive runs', async () => {
     const ctx = new PageContext(
-      { dir: 'src/pages', outDir: 'src', homePage: 'pages/index', dts: false },
+      {
+        dir: 'src/pages',
+        outDir: 'src',
+        homePage: 'pages/index',
+        dts: false,
+      },
       tmpDir,
       'mp-weixin',
     )
@@ -228,7 +243,12 @@ describe('pages.json home page reordering keeps comment attachment', () => {
     )
 
     const ctx = new PageContext(
-      { dir: 'src/pages', outDir: 'src', homePage: 'pages/index', dts: false },
+      {
+        dir: 'src/pages',
+        outDir: 'src',
+        homePage: 'pages/index',
+        dts: false,
+      },
       tmpDir,
       'mp-weixin',
     )
@@ -273,7 +293,12 @@ describe('pages.json home page reordering keeps comment attachment', () => {
     const paths = pages
       .filter((p): p is CommentObject => typeof p === 'object' && p !== null)
       .map(p => p.path)
-    expect(paths).toEqual(['pages/index', 'pages/about', 'pages/settings', 'pages/app-only'])
+    expect(paths).toEqual([
+      'pages/index',
+      'pages/about',
+      'pages/settings',
+      'pages/app-only',
+    ])
   })
 
   it('stays stable when platform usage counts tie', async () => {
@@ -325,7 +350,12 @@ describe('pages.json home page reordering keeps comment attachment', () => {
     )
 
     const ctx = new PageContext(
-      { dir: 'src/pages', outDir: 'src', homePage: 'pages/index', dts: false },
+      {
+        dir: 'src/pages',
+        outDir: 'src',
+        homePage: 'pages/index',
+        dts: false,
+      },
       tmpDir,
       'mp-weixin',
     )

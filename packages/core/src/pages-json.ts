@@ -307,8 +307,12 @@ function mergeIntoPagesJson(existingContent: string, data: PagesJsonData, option
     // 平台名的空指令，把整个 tabBar 从所有平台上剥掉）
     if (tabBarPlatformStr && tabBarPlatformStr !== tabBarMerge.platformUnion.join(' || ')) {
       const commentPageJson = pageJson as unknown as CommentObject
-      commentPageJson[Symbol.for('before:tabBar') as CommentSymbol] = [lineComment(` #ifdef ${tabBarPlatformStr}`)]
-      commentPageJson[Symbol.for('after:tabBar') as CommentSymbol] = [lineComment(' #endif')]
+      commentPageJson[Symbol.for('before:tabBar') as CommentSymbol] = [
+        lineComment(` #ifdef ${tabBarPlatformStr}`),
+      ]
+      commentPageJson[Symbol.for('after:tabBar') as CommentSymbol] = [
+        lineComment(' #endif'),
+      ]
     }
   }
 
@@ -347,7 +351,9 @@ export function mergePagesJson(existingContent: string, data: PagesJsonData, opt
     // 把手工渲染的 tabBar 正文替换掉占位符。替换器必须用函数形式：
     // 正文里可能有 `$` 字符，字符串形式的替换器会把它们当成特殊
     // 替换模式处理
-    const unit = typeof indent === 'number' ? ' '.repeat(indent) : indent
+    const unit = typeof indent === 'number'
+      ? ' '.repeat(indent)
+      : indent
     content = content.replace(
       `"tabBar": ${JSON.stringify(TAB_BAR_PLACEHOLDER)}`,
       () => `"tabBar": {\n${tabBarBodyLines!.join('\n')}\n${unit}}`,

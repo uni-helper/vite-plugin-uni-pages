@@ -34,7 +34,15 @@ describe('配置图里的 import.meta.env', () => {
   it('在 Vite 会话里读到 .env 文件的前缀变量和标准键', async () => {
     fixture('export default { globalStyle: { navigationBarTitleText: import.meta.env.VITE_TITLE + \'/\' + import.meta.env.MODE } }')
     fs.writeFileSync(path.join(root, '.env.staging'), 'VITE_TITLE=from-env-file\n')
-    await resolveConfig({ root, configFile: false, logLevel: 'silent', mode: 'staging', plugins: [UniPages({ dts: false })] }, 'build')
+    await resolveConfig({
+      root,
+      configFile: false,
+      logLevel: 'silent',
+      mode: 'staging',
+      plugins: [
+        UniPages({ dts: false }),
+      ],
+    }, 'build')
     expect(title()).toBe('from-env-file/staging')
   })
 
@@ -54,7 +62,13 @@ describe('配置图里的 import.meta.env', () => {
     const pages = UniPages({ dts: false })
     await pages.prepare({ platformSuffix: false })
     expect(title()).toBeUndefined()
-    await resolveConfig({ root, configFile: false, logLevel: 'silent', mode: 'staging', plugins: [pages] }, 'build')
+    await resolveConfig({
+      root,
+      configFile: false,
+      logLevel: 'silent',
+      mode: 'staging',
+      plugins: [pages],
+    }, 'build')
     expect(title()).toBe('from-env-file')
   })
 })

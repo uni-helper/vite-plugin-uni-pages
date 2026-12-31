@@ -23,7 +23,9 @@ import { comparePageSources } from './page-sources'
  * ```
  */
 export function normalizePagePattern(pattern: string): string {
-  return process.platform === 'win32' ? pattern.replace(/\\(?![()[\]{}!+@])/g, '/') : pattern
+  return process.platform === 'win32'
+    ? pattern.replace(/\\(?![()[\]{}!+@])/g, '/')
+    : pattern
 }
 
 /**
@@ -133,23 +135,35 @@ export function discoverSubPackageDirectories(patterns: (string | SubPackageConf
   const candidates: DirectoryCandidate[] = []
   const groups = new Map<string, DirectoryCandidate[]>()
   for (const [ruleIndex, pattern] of patterns.entries()) {
-    const dir = normalizePagePattern(typeof pattern === 'string' ? pattern : pattern.dir)
+    const dir = normalizePagePattern(typeof pattern === 'string'
+      ? pattern
+      : pattern.dir)
     if (picomatch.scan(dir).negated)
       throw new Error('[vite-plugin-uni-pages] Use exclude for negative subpackage patterns.')
-    const customRoot = typeof pattern === 'string' ? undefined : pattern.root
+    const customRoot = typeof pattern === 'string'
+      ? undefined
+      : pattern.root
     const glob = isDynamicPattern(dir)
     const dynamic = glob || typeof customRoot === 'function'
     // 非 glob、非回调声明保留缺失目录投影，回调只对已存在的目录求值
-    const dirs = glob ? findPageDirs(dir, root, rules) : typeof customRoot === 'function' ? findCallbackDirectory(dir, root, rules) : [dir]
+    const dirs = glob
+      ? findPageDirs(dir, root, rules)
+      : typeof customRoot === 'function'
+        ? findCallbackDirectory(dir, root, rules)
+        : [dir]
     for (const [matchIndex, matched] of dirs.entries()) {
       // 静态规则的匹配结果就是配置里的路径，可能带 `\[` 这类转义，用前还原
-      const resolved = dynamic ? matched : unescapePagePattern(matched)
+      const resolved = dynamic
+        ? matched
+        : unescapePagePattern(matched)
       const absolute = normalizePath(path.resolve(root, resolved))
       if (rules.isExcluded(absolute))
         continue
       const relative = normalizePath(path.relative(root, absolute)) || '.'
       // 先按各词法来源求值，避免身份归组提前吞掉别名回调或显式冲突
-      const resolvedRoot = typeof customRoot === 'function' ? customRoot(relative) : customRoot
+      const resolvedRoot = typeof customRoot === 'function'
+        ? customRoot(relative)
+        : customRoot
       if (typeof customRoot === 'function' && (typeof resolvedRoot !== 'string' || !resolvedRoot || resolvedRoot === '.' || path.posix.isAbsolute(resolvedRoot) || path.win32.isAbsolute(resolvedRoot) || resolvedRoot.replace(/\\/g, '/').split('/').includes('..'))) {
         throw new Error(`[vite-plugin-uni-pages] Invalid subpackage root returned for "${relative}": expected a non-empty relative path without "..".`)
       }
@@ -159,11 +173,17 @@ export function discoverSubPackageDirectories(patterns: (string | SubPackageConf
         dir: dynamic ? relative : resolved,
         absolute,
         identity,
-        root: resolvedRoot === undefined ? defaultRoot : normalizePath(resolvedRoot),
+        root: resolvedRoot === undefined
+          ? defaultRoot
+          : normalizePath(resolvedRoot),
         explicitRoot: resolvedRoot !== undefined,
         ruleIndex,
         matchIndex,
-        rootSource: { dir: dynamic ? relative : resolved, ruleIndex, explicitRoot: resolvedRoot !== undefined },
+        rootSource: {
+          dir: dynamic ? relative : resolved,
+          ruleIndex,
+          explicitRoot: resolvedRoot !== undefined,
+        },
         defaultRoot,
       }
       candidates.push(candidate)
@@ -210,7 +230,9 @@ export function discoverSubPackageDirectories(patterns: (string | SubPackageConf
     // 声明记录逐条保留，root 决议与诊断仍需知道每条声明的位置
     sources: candidates.map(({ defaultRoot: _defaultRoot, ...source }) => source),
     projection: {
-      subPackages: [...directories.values()].map(candidate => candidate.dir),
+      subPackages: [
+        ...directories.values(),
+      ].map(candidate => candidate.dir),
       subPackageRootMap: roots,
     },
   }
@@ -278,7 +300,10 @@ export function isPageDirectoryEvent(directory: string, options: ResolvedOptions
     return false
   if (rules.matchesDirectory(absolute))
     return true
-  return [...options.dirs, ...options.subPackages].some(dir => contains(absolute, normalizePath(path.resolve(options.root, dir))))
+  return [
+    ...options.dirs,
+    ...options.subPackages,
+  ].some(dir => contains(absolute, normalizePath(path.resolve(options.root, dir))))
 }
 
 /**

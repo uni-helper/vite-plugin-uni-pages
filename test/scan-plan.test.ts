@@ -17,10 +17,12 @@ describe('扫描计划', () => {
     workspace.writePage('src/pkg/b/pages/detail.vue')
     const options = resolveOptions({
       dir: 'src/pages',
-      subPackages: [{
-        dir: 'src/pkg/*/pages',
-        root: dir => `pkg-${dir.split('/')[2]}`,
-      }],
+      subPackages: [
+        {
+          dir: 'src/pkg/*/pages',
+          root: dir => `pkg-${dir.split('/')[2]}`,
+        },
+      ],
     }, workspace.root)
 
     const plan = createScanPlan(options)
@@ -40,7 +42,9 @@ describe('扫描计划', () => {
 
   it('计划随目录出现刷新，不保留上一轮的身份快照', () => {
     const workspace = fixture()
-    const options = resolveOptions({ subPackages: ['src/packages/*/pages'] }, workspace.root)
+    const options = resolveOptions({
+      subPackages: ['src/packages/*/pages'],
+    }, workspace.root)
     expect(createScanPlan(options).subPackageDirs).toEqual([])
 
     workspace.writePage('src/packages/account/pages/profile.vue')
@@ -54,7 +58,10 @@ describe('扫描计划', () => {
     const workspace = fixture()
     workspace.writePage('src/pages/private/index.vue')
     workspace.writePage('src/pages/public/index.vue')
-    const options = resolveOptions({ dir: 'src/pages', exclude: ['src/pages/private'] }, workspace.root)
+    const options = resolveOptions({
+      dir: 'src/pages',
+      exclude: ['src/pages/private'],
+    }, workspace.root)
 
     const plan = createScanPlan(options)
 
@@ -67,7 +74,9 @@ describe('扫描计划', () => {
     const workspace = fixture()
     workspace.writePage('src/pkg/a/pages/detail.vue')
     const options = resolveOptions({
-      subPackages: [{ dir: 'src/pkg/a/pages', root: 'pkg' }],
+      subPackages: [
+        { dir: 'src/pkg/a/pages', root: 'pkg' },
+      ],
     }, workspace.root)
 
     const plan = createScanPlan(options)

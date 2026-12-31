@@ -55,7 +55,9 @@ describe('declaration excludes tab pages from _LocationUrl', () => {
     const code = getDeclaration({
       ...baseInput,
       tabBar: {
-        list: [{ pagePath: 'pages/index/index', text: 'Home' }],
+        list: [
+          { pagePath: 'pages/index/index', text: 'Home' },
+        ],
       },
     })
 

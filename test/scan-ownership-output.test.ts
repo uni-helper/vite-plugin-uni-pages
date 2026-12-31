@@ -57,7 +57,9 @@ async function expectConsistentOutputs(root: string, ctx: PageContext, expected:
   const virtualUrl = `data:text/javascript,${encodeURIComponent(ctx.virtualModule())}`
   const virtual = await import(virtualUrl) as Output
   const declaration = fs.readFileSync(path.join(root, 'uni-pages.d.ts'), 'utf8')
-  const declared = [...declaration.matchAll(/"\/([^"\n]+)"/g)].map(match => match[1]).sort()
+  const declared = [
+    ...declaration.matchAll(/"\/([^"\n]+)"/g),
+  ].map(match => match[1]).sort()
   expect(routes(readOutput(root))).toEqual(expected)
   expect(routes(virtual)).toEqual(expected)
   expect(declared).toEqual(expected)
@@ -76,24 +78,44 @@ describe('扫描归属的生成产物', () => {
       style: { navigationBarTitleText: '扫描标题', navigationBarBackgroundColor: '#123456' },
       middlewares: ['scan-first'],
     })
-    page(root, 'src/second/detail.vue', { path: 'bundle/second', middlewares: ['scan-second'] })
-    const plugins = { demo: { version: '1', provider: 'demo' } }
+    page(root, 'src/second/detail.vue', {
+      path: 'bundle/second',
+      middlewares: ['scan-second'],
+    })
+    const plugins = {
+      demo: { version: '1', provider: 'demo' },
+    }
     config(root, {
       subPackages: [
         {
           root: 'bundle',
           pages: [
-            { path: 'first', style: { navigationBarTitleText: '配置标题' } },
-            { path: 'manual', style: { navigationBarTitleText: '手工页面' } },
+            {
+              path: 'first',
+              style: { navigationBarTitleText: '配置标题' },
+            },
+            {
+              path: 'manual',
+              style: { navigationBarTitleText: '手工页面' },
+            },
           ],
           plugins,
         },
-        { root: 'config-only', pages: [{ path: 'index' }], plugins },
+        {
+          root: 'config-only',
+          pages: [
+            { path: 'index' },
+          ],
+          plugins,
+        },
       ],
     })
 
     const { ctx } = await generateAll({
-      subPackages: [{ dir: 'src/first', root: 'bundle' }, { dir: 'src/second', root: 'bundle' }],
+      subPackages: [
+        { dir: 'src/first', root: 'bundle' },
+        { dir: 'src/second', root: 'bundle' },
+      ],
     }, { root, platform: 'h5' })
 
     const output = readOutput(root)
@@ -102,22 +124,39 @@ describe('扫描归属的生成产物', () => {
       style: { navigationBarTitleText: '配置标题' },
       middlewares: ['scan-first'],
     })
-    expect(bundle.pages.find(page => page.path === 'second')).toMatchObject({ middlewares: ['scan-second'] })
+    expect(bundle.pages.find(page => page.path === 'second')).toMatchObject({
+      middlewares: ['scan-second'],
+    })
     expect(bundle.plugins).toEqual(plugins)
     expect(output.subPackages!.find(pkg => pkg.root === 'config-only')!.plugins).toEqual(plugins)
-    await expectConsistentOutputs(root, ctx, ['bundle/first', 'bundle/manual', 'bundle/second', 'config-only/index', 'pages/index'])
+    await expectConsistentOutputs(root, ctx, [
+      'bundle/first',
+      'bundle/manual',
+      'bundle/second',
+      'config-only/index',
+      'pages/index',
+    ])
   })
 
   it.each([false, true])('别名排除先于页面归属，调换来源顺序=%s 时三个产物仍完整且不重复', async (reverse) => {
     const root = fixture()
-    page(root, 'src/real/foo.vue', { path: 'bundle/foo', middlewares: ['foo'] })
-    page(root, 'src/real/bar.vue', { path: 'bundle/bar', middlewares: ['bar'] })
+    page(root, 'src/real/foo.vue', {
+      path: 'bundle/foo',
+      middlewares: ['foo'],
+    })
+    page(root, 'src/real/bar.vue', {
+      path: 'bundle/bar',
+      middlewares: ['bar'],
+    })
     fs.symlinkSync(path.join(root, 'src/real'), path.join(root, 'src/alias'), 'junction')
     const subPackages = ['src/alias', 'src/real'].map(dir => ({ dir, root: 'bundle' }))
     if (reverse)
       subPackages.reverse()
 
-    const { ctx } = await generateAll({ subPackages, exclude: ['src/alias/foo.vue'] }, { root, platform: 'h5' })
+    const { ctx } = await generateAll({
+      subPackages,
+      exclude: ['src/alias/foo.vue'],
+    }, { root, platform: 'h5' })
 
     await expectConsistentOutputs(root, ctx, ['bundle/bar', 'bundle/foo', 'pages/index'])
   })
@@ -152,10 +191,26 @@ describe('扫描归属的生成产物', () => {
     const previousPages = fs.readFileSync(pagesPath, 'utf8')
     const previousDeclaration = fs.readFileSync(declarationPath, 'utf8')
     page(root, 'src/first/first.vue', { path: 'bundle/shared' })
-    const second = source === 'main' ? 'src/pages/second.vue' : 'src/second/second.vue'
+    const second = source === 'main'
+      ? 'src/pages/second.vue'
+      : 'src/second/second.vue'
     page(root, second, { path: 'bundle/./shared' })
-    config(root, { subPackages: [{ root: 'bundle', pages: [{ path: 'shared', style: { navigationBarTitleText: '配置覆盖' } }] }] })
-    const subPackages = [{ dir: 'src/first', root: 'bundle' }]
+    config(root, {
+      subPackages: [
+        {
+          root: 'bundle',
+          pages: [
+            {
+              path: 'shared',
+              style: { navigationBarTitleText: '配置覆盖' },
+            },
+          ],
+        },
+      ],
+    })
+    const subPackages = [
+      { dir: 'src/first', root: 'bundle' },
+    ]
     if (source === 'subpackage')
       subPackages.push({ dir: 'src/second', root: 'bundle' })
 

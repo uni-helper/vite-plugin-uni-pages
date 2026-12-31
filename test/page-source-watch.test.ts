@@ -26,12 +26,20 @@ function fixture(polling = 'false', autoStart = true) {
   const alias = path.join(root, 'src/alias')
   fs.mkdirSync(path.dirname(alias), { recursive: true })
   fs.mkdirSync(target, { recursive: true })
-  fs.symlinkSync(target, alias, process.platform === 'win32' ? 'junction' : 'dir')
-  const content = Object.assign(new EventEmitter(), { add: vi.fn(), unwatch: vi.fn(async () => {}), close: vi.fn(async () => {}) })
+  fs.symlinkSync(target, alias, process.platform === 'win32'
+    ? 'junction'
+    : 'dir')
+  const content = Object.assign(new EventEmitter(), {
+    add: vi.fn(),
+    unwatch: vi.fn(async () => {}),
+    close: vi.fn(async () => {}),
+  })
   vi.spyOn(chokidar, 'watch').mockReturnValue(content)
   const entrances = new Map<string, ReturnType<typeof fs.watch>>()
   const watch = vi.spyOn(fs, 'watch').mockImplementation(((file: string, _options: unknown, listener: (...args: any[]) => void) => {
-    const watcher = Object.assign(new EventEmitter(), { close: vi.fn() })
+    const watcher = Object.assign(new EventEmitter(), {
+      close: vi.fn(),
+    })
     watcher.on('change', listener)
     entrances.set(normalizePath(file), watcher as unknown as ReturnType<typeof fs.watch>)
     return watcher
@@ -60,7 +68,22 @@ function fixture(polling = 'false', autoStart = true) {
   refresh()
   if (autoStart)
     sourceWatch.start()
-  return { workspace, root, target, alias, content, entrances, watch, watchFile, unwatchFile, pollingEntrances, options, onStructure, sourceWatch, refresh }
+  return {
+    workspace,
+    root,
+    target,
+    alias,
+    content,
+    entrances,
+    watch,
+    watchFile,
+    unwatchFile,
+    pollingEntrances,
+    options,
+    onStructure,
+    sourceWatch,
+    refresh,
+  }
 }
 
 afterEach(async () => {
@@ -75,7 +98,9 @@ afterEach(async () => {
 describe('当前页面来源的监听范围', () => {
   it('目标存在时只递归监听目标，目录入口采用非递归观察', () => {
     const { workspace, target, content, watch } = fixture()
-    expect(content.add.mock.calls.flat(2)).toEqual([normalizePath(target)])
+    expect(content.add.mock.calls.flat(2)).toEqual([
+      normalizePath(target),
+    ])
     expect(vi.mocked(chokidar.watch).mock.calls[0]?.[1]).toMatchObject({ followSymlinks: false })
     expect(watch.mock.calls.every(call => (call as unknown as [string, { recursive: boolean }])[1].recursive === false)).toBe(true)
     expect(content.add.mock.calls.flat(2)).not.toContain(normalizePath(workspace))
@@ -90,14 +115,20 @@ describe('当前页面来源的监听范围', () => {
     const stat = fs.statSync
     vi.spyOn(fs, 'lstatSync').mockImplementation(((file: fs.PathLike, options?: { bigint?: boolean }) => {
       const result = Reflect.apply(lstat, fs, [file, options]) as fs.Stats | fs.BigIntStats
-      if (normalizePath(String(file)) === normalizePath(target))
-        result.ino = options?.bigint ? inode : Number(inode)
+      if (normalizePath(String(file)) === normalizePath(target)) {
+        result.ino = options?.bigint
+          ? inode
+          : Number(inode)
+      }
       return result
     }) as typeof fs.lstatSync)
     vi.spyOn(fs, 'statSync').mockImplementation(((file: fs.PathLike, options?: { bigint?: boolean }) => {
       const result = Reflect.apply(stat, fs, [file, options]) as fs.Stats | fs.BigIntStats
-      if (normalizePath(String(file)) === parent)
-        result.ino = options?.bigint ? inode : Number(inode)
+      if (normalizePath(String(file)) === parent) {
+        result.ino = options?.bigint
+          ? inode
+          : Number(inode)
+      }
       return result
     }) as typeof fs.statSync)
     refresh()
@@ -110,7 +141,9 @@ describe('当前页面来源的监听范围', () => {
     entrance.emit('change', 'rename', path.basename(target))
 
     expect(content.close).toHaveBeenCalledOnce()
-    expect(content.add).toHaveBeenCalledExactlyOnceWith([normalizePath(target)])
+    expect(content.add).toHaveBeenCalledExactlyOnceWith([
+      normalizePath(target),
+    ])
     expect(entrance.close).toHaveBeenCalledOnce()
     expect(entrances.get(parent)).not.toBe(entrance)
   })
@@ -128,7 +161,10 @@ describe('当前页面来源的监听范围', () => {
     }) as typeof fs.readdirSync)
 
     expect(refresh).not.toThrow()
-    expect(content.add).toHaveBeenLastCalledWith([normalizePath(path.join(root, 'src')), normalizePath(target)])
+    expect(content.add).toHaveBeenLastCalledWith([
+      normalizePath(path.join(root, 'src')),
+      normalizePath(target),
+    ])
     const file = normalizePath(path.join(target, 'index.vue'))
     expect(sourceWatch.fileForEvent(file, file)).toBe(normalizePath(path.join(alias, 'index.vue')))
   })
@@ -160,7 +196,9 @@ describe('当前页面来源的监听范围', () => {
     }
 
     sourceWatch.refresh(createScanPlan(options))
-    expect(content.add).toHaveBeenLastCalledWith([normalizePath(target)])
+    expect(content.add).toHaveBeenLastCalledWith([
+      normalizePath(target),
+    ])
   })
 
   it('来源发现失败时回滚 start 并允许后续重试', () => {
@@ -178,7 +216,9 @@ describe('当前页面来源的监听范围', () => {
 
     vi.mocked(fs.readdirSync).mockRestore()
     expect(() => sourceWatch.start()).not.toThrow()
-    expect(content.add).toHaveBeenLastCalledWith([normalizePath(target)])
+    expect(content.add).toHaveBeenLastCalledWith([
+      normalizePath(target),
+    ])
   })
 
   it('缺失目标保留来源关联，恢复后关闭临时祖先观察', () => {
@@ -194,7 +234,9 @@ describe('当前页面来源的监听范围', () => {
     fs.mkdirSync(target, { recursive: true })
     refresh()
 
-    expect(content.add).toHaveBeenCalledWith([normalizePath(target)])
+    expect(content.add).toHaveBeenCalledWith([
+      normalizePath(target),
+    ])
     expect(ancestor.close).toHaveBeenCalledOnce()
   })
 
@@ -202,7 +244,9 @@ describe('当前页面来源的监听范围', () => {
     const { workspace, target, alias, content, sourceWatch, refresh } = fixture()
     const replacement = path.join(workspace, 'replacement/pages')
     fs.unlinkSync(alias)
-    fs.symlinkSync(replacement, alias, process.platform === 'win32' ? 'junction' : 'dir')
+    fs.symlinkSync(replacement, alias, process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
     // 入口刷新前也不能把旧目标当作当前页面来源
     expect(sourceWatch.fileForEvent(path.join(target, 'index.vue'), normalizePath(path.join(target, 'index.vue')))).toBeUndefined()
     refresh()
@@ -213,7 +257,9 @@ describe('当前页面来源的监听范围', () => {
     fs.mkdirSync(replacement, { recursive: true })
     refresh()
 
-    expect(content.add).toHaveBeenCalledWith([normalizePath(replacement)])
+    expect(content.add).toHaveBeenCalledWith([
+      normalizePath(replacement),
+    ])
     expect(sourceWatch.fileForEvent(path.join(target, 'index.vue'), normalizePath(path.join(target, 'index.vue')))).toBeUndefined()
   })
 
@@ -224,7 +270,9 @@ describe('当前页面来源的监听范围', () => {
     expect(sourceWatch.fileForEvent(path.join(target, 'index.vue'), normalizePath(path.join(target, 'index.vue')))).toBeUndefined()
     const replacement = path.join(workspace, 'replacement')
     fs.mkdirSync(replacement)
-    fs.symlinkSync(replacement, alias, process.platform === 'win32' ? 'junction' : 'dir')
+    fs.symlinkSync(replacement, alias, process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
     refresh()
     expect(sourceWatch.fileForEvent(path.join(replacement, 'index.vue'), normalizePath(path.join(replacement, 'index.vue')))).toBe(normalizePath(path.join(alias, 'index.vue')))
   })
@@ -258,7 +306,9 @@ describe('当前页面来源的监听范围', () => {
     entrances.get(normalizePath(packages))!.emit('change', 'rename', 'account')
 
     expect(onStructure).toHaveBeenCalledOnce()
-    expect(content.add).toHaveBeenCalledWith([normalizePath(available)])
+    expect(content.add).toHaveBeenCalledWith([
+      normalizePath(available),
+    ])
   })
 
   it.each(['true', '1'])('polling=%s 时使用目录状态观察并只撤销自身订阅', async (polling) => {
@@ -325,37 +375,58 @@ describe('当前页面来源的监听范围', () => {
     ancestor.emit('change', 'rename', 'shared')
 
     expect(onStructure).toHaveBeenCalledOnce()
-    expect(content.add).toHaveBeenLastCalledWith([normalizePath(path.join(root, 'src')), normalizePath(target)])
+    expect(content.add).toHaveBeenLastCalledWith([
+      normalizePath(path.join(root, 'src')),
+      normalizePath(target),
+    ])
     expect(ancestor.close).toHaveBeenCalledOnce()
   })
 
   it('交叉别名共用目标，移除一个入口后保留另一个入口的订阅', () => {
     const { root, target, alias, options, content, sourceWatch, refresh } = fixture()
     const second = path.join(root, 'src/second')
-    fs.symlinkSync(target, second, process.platform === 'win32' ? 'junction' : 'dir')
+    fs.symlinkSync(target, second, process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
     options.dir = 'src'
     refresh()
-    expect(content.add).toHaveBeenLastCalledWith([normalizePath(path.join(root, 'src')), normalizePath(target)])
+    expect(content.add).toHaveBeenLastCalledWith([
+      normalizePath(path.join(root, 'src')),
+      normalizePath(target),
+    ])
 
     fs.unlinkSync(alias)
     refresh()
 
     const file = normalizePath(path.join(target, 'index.vue'))
     expect(sourceWatch.fileForEvent(file, file)).toBe(normalizePath(path.join(second, 'index.vue')))
-    expect(content.add).toHaveBeenLastCalledWith([normalizePath(path.join(root, 'src')), normalizePath(target)])
+    expect(content.add).toHaveBeenLastCalledWith([
+      normalizePath(path.join(root, 'src')),
+      normalizePath(target),
+    ])
   })
 
   it('嵌套链接逐层展开，循环不扩张订阅且独立别名继续有效', () => {
     const { workspace, root, target, options, content, sourceWatch, refresh } = fixture()
     const nested = path.join(workspace, 'nested')
     fs.mkdirSync(nested)
-    fs.symlinkSync(nested, path.join(target, 'nested'), process.platform === 'win32' ? 'junction' : 'dir')
-    fs.symlinkSync(target, path.join(nested, 'back'), process.platform === 'win32' ? 'junction' : 'dir')
-    fs.symlinkSync(nested, path.join(root, 'src/second'), process.platform === 'win32' ? 'junction' : 'dir')
+    fs.symlinkSync(nested, path.join(target, 'nested'), process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
+    fs.symlinkSync(target, path.join(nested, 'back'), process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
+    fs.symlinkSync(nested, path.join(root, 'src/second'), process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
     options.dir = 'src'
     refresh()
 
-    expect(content.add.mock.lastCall?.[0].slice().sort()).toEqual([path.join(root, 'src'), target, nested].map(normalizePath).sort())
+    expect(content.add.mock.lastCall?.[0].slice().sort()).toEqual([
+      path.join(root, 'src'),
+      target,
+      nested,
+    ].map(normalizePath).sort())
     const file = normalizePath(path.join(nested, 'index.vue'))
     expect(sourceWatch.fileForEvent(file, file)).toBe(normalizePath(path.join(root, 'src/alias/nested/index.vue')))
   })
@@ -365,15 +436,23 @@ describe('当前页面来源的监听范围', () => {
     const child = path.join(target, 'child')
     fs.mkdirSync(child)
     const second = path.join(root, 'src/second')
-    fs.symlinkSync(child, second, process.platform === 'win32' ? 'junction' : 'dir')
+    fs.symlinkSync(child, second, process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
     options.dir = 'src'
     refresh()
-    expect(content.add).toHaveBeenLastCalledWith([normalizePath(path.join(root, 'src')), normalizePath(target)])
+    expect(content.add).toHaveBeenLastCalledWith([
+      normalizePath(path.join(root, 'src')),
+      normalizePath(target),
+    ])
 
     fs.unlinkSync(alias)
     refresh()
 
-    expect(content.add).toHaveBeenLastCalledWith([normalizePath(path.join(root, 'src')), normalizePath(child)])
+    expect(content.add).toHaveBeenLastCalledWith([
+      normalizePath(path.join(root, 'src')),
+      normalizePath(child),
+    ])
     const file = normalizePath(path.join(child, 'index.vue'))
     expect(sourceWatch.fileForEvent(file, file)).toBe(normalizePath(path.join(second, 'index.vue')))
     const old = normalizePath(path.join(target, 'old.vue'))
@@ -383,7 +462,9 @@ describe('当前页面来源的监听范围', () => {
   it('共享目标分别应用词法排除，移除允许入口后重新收窄过滤', () => {
     const { root, target, options, content, refresh } = fixture()
     const second = path.join(root, 'src/second')
-    fs.symlinkSync(target, second, process.platform === 'win32' ? 'junction' : 'dir')
+    fs.symlinkSync(target, second, process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
     options.dir = 'src'
     options.exclude = ['src/alias/private']
     refresh()
@@ -418,13 +499,17 @@ describe('当前页面来源的监听范围', () => {
     const { workspace, root, options, content, entrances, sourceWatch, refresh } = fixture()
     const loop = path.join(root, 'src/loop')
     const target = path.join(workspace, 'replacement')
-    fs.symlinkSync(loop, loop, process.platform === 'win32' ? 'junction' : 'dir')
+    fs.symlinkSync(loop, loop, process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
     options.dir = 'src'
     refresh()
     content.add.mockClear()
     fs.mkdirSync(target)
     fs.unlinkSync(loop)
-    fs.symlinkSync(target, loop, process.platform === 'win32' ? 'junction' : 'dir')
+    fs.symlinkSync(target, loop, process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
     entrances.get(normalizePath(path.dirname(loop)))!.emit('change', 'rename', 'loop')
 
     expect(content.add.mock.lastCall?.[0]).toContain(normalizePath(target))
@@ -437,9 +522,13 @@ describe('当前页面来源的监听范围', () => {
     options.dir = 'src'
     refresh()
     const target = path.join(workspace, 'later/pages')
-    fs.symlinkSync(target, path.join(root, 'src/later'), process.platform === 'win32' ? 'junction' : 'dir')
+    fs.symlinkSync(target, path.join(root, 'src/later'), process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
 
-    content.emit('raw', 'rename', null, { watchedPath: path.join(root, 'src') })
+    content.emit('raw', 'rename', null, {
+      watchedPath: path.join(root, 'src'),
+    })
     await Promise.resolve()
     const entrance = entrances.get(normalizePath(workspace))!
     expect(entrance).toBeDefined()

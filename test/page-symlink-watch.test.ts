@@ -77,7 +77,10 @@ async function start(root: string, mode: 'serve' | 'build', watchOptions?: Serve
   const trackWatcher = (watcher: FSWatcher): FSWatcher => {
     if (!watchers.includes(watcher)) {
       watchers.push(watcher)
-      watcher.on('all', (event, file) => events.push({ event, file: normalizePath(file) }))
+      watcher.on('all', (event, file) => events.push({
+        event,
+        file: normalizePath(file),
+      }))
     }
     return watcher
   }
@@ -87,7 +90,11 @@ async function start(root: string, mode: 'serve' | 'build', watchOptions?: Serve
   const isLockPath = (file: string): boolean => file === lockDirectory || file.startsWith(`${lockDirectory}/`)
   const watch = fs.watch
   vi.spyOn(fs, 'watch').mockImplementation(((file: fs.PathLike, ...args: any[]) => {
-    const subscription = { file: normalizePath(String(file)), recursive: !!args[0]?.recursive, closed: false }
+    const subscription = {
+      file: normalizePath(String(file)),
+      recursive: !!args[0]?.recursive,
+      closed: false,
+    }
     subscriptions.push(subscription)
     const observed = (watch as any)(file, ...args) as fs.FSWatcher
     observed.on('change', (event, filename) => {
@@ -136,7 +143,15 @@ async function start(root: string, mode: 'serve' | 'build', watchOptions?: Serve
       configFile: false,
       logLevel: 'silent',
       plugins: [plugin],
-      build: { watch: {}, outDir: 'dist', lib: { entry: path.join(root, 'entry.js'), formats: ['es'], fileName: () => 'entry.mjs' } },
+      build: {
+        watch: {},
+        outDir: 'dist',
+        lib: {
+          entry: path.join(root, 'entry.js'),
+          formats: ['es'],
+          fileName: () => 'entry.mjs',
+        },
+      },
     })
     if (Array.isArray(result) || !('close' in result))
       throw new Error('Expected a Rollup watcher')
@@ -154,7 +169,12 @@ async function start(root: string, mode: 'serve' | 'build', watchOptions?: Serve
   let settleId = 0
   const settle = async (): Promise<void> => {
     const id = ++settleId
-    const before = { events: events.length, updates: updates.mock.calls.length, scans, writes }
+    const before = {
+      events: events.length,
+      updates: updates.mock.calls.length,
+      scans,
+      writes,
+    }
     let snapshot = ''
     let quietSince = Date.now()
     try {
@@ -203,7 +223,15 @@ async function start(root: string, mode: 'serve' | 'build', watchOptions?: Serve
     for (const watcher of watchers)
       expect(Object.keys(watcher.getWatched()).map(normalizePath).filter(belongsToUnrelated), '监听清单不应覆盖无关项目').toEqual([])
   }
-  return { watchers, events, settle, subscriptions, expectBoundedScope, contentWatcher, updates }
+  return {
+    watchers,
+    events,
+    settle,
+    subscriptions,
+    expectBoundedScope,
+    contentWatcher,
+    updates,
+  }
 }
 
 afterEach(async () => {
@@ -211,8 +239,14 @@ afterEach(async () => {
   close = undefined
   vi.restoreAllMocks()
   vi.unstubAllEnvs()
-  for (const root of roots.splice(0))
-    fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
+  for (const root of roots.splice(0)) {
+    fs.rmSync(root, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 50,
+    })
+  }
 })
 
 describe.each(['serve', 'build'] as const)('%s 符号链接页面监听', (mode) => {
@@ -228,18 +262,29 @@ describe.each(['serve', 'build'] as const)('%s 符号链接页面监听', (mode)
     page(path.join(root, 'src/pages/index.vue'), '首页')
     page(file, 'A')
     page(path.join(unrelated, 'src/index.vue'), '无关项目')
-    fs.symlinkSync(target, alias, process.platform === 'win32' ? 'junction' : 'dir')
+    fs.symlinkSync(target, alias, process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
     const { events, settle, subscriptions, expectBoundedScope, contentWatcher } = await start(root, mode)
     const paths = (relative = '') => [target, alias].map(directory => normalizePath(path.join(directory, relative)))
     const hasEvent = (event: string, relative = '') => events.some(observed => observed.event === event && paths(relative).includes(observed.file))
     const expectTitle = (title: string): void => {
-      expect(output(root).subPackages).toMatchObject([{
-        root: 'src/alias',
-        pages: [{ path: 'profile', style: { navigationBarTitleText: title } }],
-      }])
+      expect(output(root).subPackages).toMatchObject([
+        {
+          root: 'src/alias',
+          pages: [
+            {
+              path: 'profile',
+              style: { navigationBarTitleText: title },
+            },
+          ],
+        },
+      ])
     }
     expectTitle('A')
-    await waitForSubscription([contentWatcher()], target, [target, alias])
+    await waitForSubscription([
+      contentWatcher(),
+    ], target, [target, alias])
     await settle()
     expectBoundedScope(unrelated)
 
@@ -273,7 +318,9 @@ describe.each(['serve', 'build'] as const)('%s 符号链接页面监听', (mode)
     await settle()
     expectBoundedScope(unrelated)
     await vi.waitFor(() => expect(recovery.every(entry => entry.closed), '目标恢复后应结束临时父级观察').toBe(true))
-    await waitForSubscription([contentWatcher()], target, [target, alias])
+    await waitForSubscription([
+      contentWatcher(),
+    ], target, [target, alias])
     await settle()
 
     events.length = 0
@@ -291,14 +338,20 @@ describe.each(['serve', 'build'] as const)('%s 符号链接页面监听', (mode)
     const alias = path.join(root, 'src/alias')
     page(path.join(root, 'src/pages/index.vue'), '首页')
     page(path.join(previous, 'profile.vue'), 'A')
-    fs.symlinkSync(previous, alias, process.platform === 'win32' ? 'junction' : 'dir')
+    fs.symlinkSync(previous, alias, process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
     const { contentWatcher, events, settle } = await start(root, mode)
     const previousWatcher = contentWatcher()
-    await waitForSubscription([contentWatcher()], previous, [previous, alias])
+    await waitForSubscription([
+      contentWatcher(),
+    ], previous, [previous, alias])
     await settle()
 
     fs.unlinkSync(alias)
-    fs.symlinkSync(target, alias, process.platform === 'win32' ? 'junction' : 'dir')
+    fs.symlinkSync(target, alias, process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
     await vi.waitFor(() => expect(output(root).subPackages ?? []).toEqual([]), { timeout: 10000 })
     await settle()
     expect(previousWatcher.getWatched(), '改指后应关闭含旧目标的内容 watcher').toEqual({})
@@ -310,18 +363,30 @@ describe.each(['serve', 'build'] as const)('%s 符号链接页面监听', (mode)
     page(file, 'B')
     await vi.waitFor(() => {
       expect(events.some(event => event.event === 'native:rename' && event.file === normalizePath(path.dirname(target))), '新目标重建应产生原生入口事件').toBe(true)
-      expect(output(root).subPackages).toMatchObject([{
-        root: 'src/alias',
-        pages: [{ path: 'profile', style: { navigationBarTitleText: 'B' } }],
-      }])
+      expect(output(root).subPackages).toMatchObject([
+        {
+          root: 'src/alias',
+          pages: [
+            {
+              path: 'profile',
+              style: { navigationBarTitleText: 'B' },
+            },
+          ],
+        },
+      ])
     }, { timeout: 10000 })
-    await waitForSubscription([contentWatcher()], target, [target, alias])
+    await waitForSubscription([
+      contentWatcher(),
+    ], target, [target, alias])
     await settle()
 
     events.length = 0
     page(file, 'C')
     await vi.waitFor(() => {
-      expect(events.some(event => event.event === 'change' && [file, path.join(alias, 'profile.vue')].map(normalizePath).includes(event.file))).toBe(true)
+      expect(events.some(event => event.event === 'change' && [
+        file,
+        path.join(alias, 'profile.vue'),
+      ].map(normalizePath).includes(event.file))).toBe(true)
       expect(output(root).subPackages[0].pages[0].style.navigationBarTitleText).toBe('C')
     }, { timeout: 10000 })
   }, 30000)
@@ -335,7 +400,9 @@ describe.each(['serve', 'build'] as const)('%s 符号链接页面监听', (mode)
     page(path.join(root, 'src/pages/index.vue'), '首页')
     page(path.join(external, 'a.vue'), 'A')
     page(path.join(later, 'c.vue'), 'C')
-    fs.symlinkSync(external, path.join(root, 'src/pages/feature'), process.platform === 'win32' ? 'junction' : 'dir')
+    fs.symlinkSync(external, path.join(root, 'src/pages/feature'), process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
     const { settle } = await start(root, mode)
     const paths = (): string[] => output(root).pages.map((entry: any) => entry.path)
 
@@ -345,7 +412,9 @@ describe.each(['serve', 'build'] as const)('%s 符号链接页面监听', (mode)
     page(path.join(external, 'b.vue'), 'B')
     await vi.waitFor(() => expect(paths()).toContain('src/pages/feature/b'), { timeout: 10000 })
 
-    fs.symlinkSync(later, path.join(root, 'src/pages/later'), process.platform === 'win32' ? 'junction' : 'dir')
+    fs.symlinkSync(later, path.join(root, 'src/pages/later'), process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
     await vi.waitFor(() => expect(paths()).toContain('src/pages/later/c'), { timeout: 10000 })
 
     page(path.join(later, 'd.vue'), 'D')
@@ -360,7 +429,9 @@ describe.each(['serve', 'build'] as const)('%s 符号链接页面监听', (mode)
     const target = path.join(workspace, 'external/pages')
     const file = path.join(target, 'profile.vue')
     page(path.join(root, 'src/pages/index.vue'), '首页')
-    fs.symlinkSync(target, path.join(root, 'src/pages/feature'), process.platform === 'win32' ? 'junction' : 'dir')
+    fs.symlinkSync(target, path.join(root, 'src/pages/feature'), process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
     const { settle } = await start(root, mode)
     const title = () => output(root).pages.find((entry: any) => entry.path === 'src/pages/feature/profile')?.style.navigationBarTitleText
 
@@ -384,13 +455,18 @@ describe.each(['serve', 'build'] as const)('%s 符号链接页面监听', (mode)
     page(path.join(root, 'src/pages/index.vue'), '首页')
     page(path.join(previous, 'profile.vue'), '旧目标')
     page(path.join(target, 'profile.vue'), '新目标')
-    for (const source of [alias, second])
-      fs.symlinkSync(previous, source, process.platform === 'win32' ? 'junction' : 'dir')
+    for (const source of [alias, second]) {
+      fs.symlinkSync(previous, source, process.platform === 'win32'
+        ? 'junction'
+        : 'dir')
+    }
     const { settle, updates, contentWatcher } = await start(root, mode)
     const title = (name: string) => output(root).pages.find((entry: any) => entry.path === `src/pages/${name}/profile`)?.style.navigationBarTitleText
 
     fs.unlinkSync(alias)
-    fs.symlinkSync(target, alias, process.platform === 'win32' ? 'junction' : 'dir')
+    fs.symlinkSync(target, alias, process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
     await vi.waitFor(() => {
       expect(title('feature')).toBe('新目标')
       expect(title('second')).toBe('旧目标')
@@ -428,11 +504,15 @@ describe.each(['serve', 'build'] as const)('%s 符号链接页面监听', (mode)
     const replacement = path.join(workspace, 'replacement/pages')
     page(path.join(root, 'src/pages/index.vue'), '首页')
     fs.mkdirSync(container)
-    fs.symlinkSync(container, path.join(root, 'src/pages/feature'), process.platform === 'win32' ? 'junction' : 'dir')
+    fs.symlinkSync(container, path.join(root, 'src/pages/feature'), process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
     const { settle, contentWatcher } = await start(root, mode)
     const title = () => output(root).pages.find((entry: any) => entry.path === 'src/pages/feature/nested/profile')?.style.navigationBarTitleText
     const nested = path.join(container, 'nested')
-    fs.symlinkSync(target, nested, process.platform === 'win32' ? 'junction' : 'dir')
+    fs.symlinkSync(target, nested, process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
     await settle()
 
     page(path.join(target, 'profile.vue'), '创建')
@@ -440,12 +520,16 @@ describe.each(['serve', 'build'] as const)('%s 符号链接页面监听', (mode)
     await settle()
 
     fs.unlinkSync(nested)
-    fs.symlinkSync(replacement, nested, process.platform === 'win32' ? 'junction' : 'dir')
+    fs.symlinkSync(replacement, nested, process.platform === 'win32'
+      ? 'junction'
+      : 'dir')
     await vi.waitFor(() => expect(title()).toBeUndefined(), { timeout: 10000 })
     await settle()
     page(path.join(replacement, 'profile.vue'), '改指恢复')
     await vi.waitFor(() => expect(title()).toBe('改指恢复'), { timeout: 10000 })
-    await waitForSubscription([contentWatcher()], replacement)
+    await waitForSubscription([
+      contentWatcher(),
+    ], replacement)
     await settle()
     page(path.join(replacement, 'profile.vue'), '继续修改')
     await vi.waitFor(() => expect(title()).toBe('继续修改'), { timeout: 10000 })
@@ -462,11 +546,22 @@ describe.each(['serve', 'build'] as const)('%s 符号链接页面监听', (mode)
     page(path.join(first, 'a.vue'), 'A')
     page(path.join(second, 'b.vue'), 'B')
     for (const [target, source] of [
-      [first, path.join(root, 'src/pages/feature')],
-      [second, path.join(first, 'nested')],
-      [first, path.join(second, 'back')],
+      [
+        first,
+        path.join(root, 'src/pages/feature'),
+      ],
+      [
+        second,
+        path.join(first, 'nested'),
+      ],
+      [
+        first,
+        path.join(second, 'back'),
+      ],
     ]) {
-      fs.symlinkSync(target!, source!, process.platform === 'win32' ? 'junction' : 'dir')
+      fs.symlinkSync(target!, source!, process.platform === 'win32'
+        ? 'junction'
+        : 'dir')
     }
     // Vite 共享 watcher 不展开循环，页面目标仍由插件独立发现和订阅
     const { settle, contentWatcher } = await start(root, mode, { followSymlinks: false, useFsEvents: false })

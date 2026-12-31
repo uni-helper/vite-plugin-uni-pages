@@ -60,7 +60,13 @@ export function mergeTabBarProps(
       if (valueStr === undefined)
         continue
       if (raw.condition?.startsWith('#ifndef')) {
-        keyVariants.push({ payload: raw.value, valueStr, platforms: null, platformStr: '', passthrough: { before: raw.beforeComments, after: raw.afterComments } })
+        keyVariants.push({
+          payload: raw.value,
+          valueStr,
+          platforms: null,
+          platformStr: '',
+          passthrough: { before: raw.beforeComments, after: raw.afterComments },
+        })
         continue
       }
       let platforms: string[]
@@ -72,7 +78,13 @@ export function mergeTabBarProps(
       }
       if (platforms.length === 0)
         continue
-      keyVariants.push({ payload: raw.value, valueStr, platforms, platformStr: platforms.join(' || '), passthrough: null })
+      keyVariants.push({
+        payload: raw.value,
+        valueStr,
+        platforms,
+        platformStr: platforms.join(' || '),
+        passthrough: null,
+      })
     }
   }
 
@@ -105,12 +117,16 @@ export function mergeTabBarProps(
 /** 一层缩进是多少（空格数或字符串） */
 function indentUnitOf(format: PagesJsonFormatOptions | undefined): string {
   const indent = format?.indent ?? 2
-  return typeof indent === 'number' ? ' '.repeat(indent) : indent
+  return typeof indent === 'number'
+    ? ' '.repeat(indent)
+    : indent
 }
 
 /** 给除第一行以外的每一行加缩进（用于多行值拼进属性行的场景） */
 function indentContinuation(text: string, extra: string): string {
-  return text.split('\n').map((line, index) => index === 0 ? line : extra + line).join('\n')
+  return text.split('\n').map((line, index) => index === 0
+    ? line
+    : extra + line).join('\n')
 }
 
 /**
@@ -165,6 +181,8 @@ export function renderTabBarListLines(list: CommentArray<CommentObject>, format:
   return text.split('\n').map((line, index) => {
     if (index === 0)
       return `${unit}${unit}"list": ${line}`
-    return line === '' ? line : unit + unit + line
+    return line === ''
+      ? line
+      : unit + unit + line
   })
 }

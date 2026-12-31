@@ -120,7 +120,10 @@ UniPages({
 UniPages({
   configSource: [
     { files: 'pages.config' },
-    { files: 'vite.config', rewrite: config => config?.UniPages },
+    {
+      files: 'vite.config',
+      rewrite: config => config?.UniPages
+    },
   ],
 })
 ```
@@ -136,7 +139,9 @@ const platform = process.env.UNI_PLATFORM
 
 export default defineUniPages({
   globalStyle: {
-    navigationBarTitleText: platform === 'h5' ? 'H5' : '小程序',
+    navigationBarTitleText: platform === 'h5'
+      ? 'H5'
+      : '小程序',
   },
 })
 ```

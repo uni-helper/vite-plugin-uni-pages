@@ -16,9 +16,24 @@ const scriptExtensions = /\.[cm]?[jt]sx?$/
 /** 目录恢复监听接受的文件类型；已知配置入口与依赖不受此限制 */
 export const configFileExtensions = /\.(?:[cm]?[jt]sx?|json)$/
 /** 省略扩展名时 esbuild 会依次尝试的后缀，用于列举恢复候选文件 */
-const candidateExtensions = ['', '.ts', '.tsx', '.js', '.jsx', '.mts', '.cts', '.mjs', '.cjs', '.json']
+const candidateExtensions = [
+  '',
+  '.ts',
+  '.tsx',
+  '.js',
+  '.jsx',
+  '.mts',
+  '.cts',
+  '.mjs',
+  '.cjs',
+  '.json',
+]
 /** TS 约定里 `./x.js` 指向的就是 `./x.ts`，恢复候选也得列上 */
-const typescriptAliases: Record<string, string[]> = { '.cjs': ['.cts'], '.js': ['.ts', '.tsx'], '.mjs': ['.mts'] }
+const typescriptAliases: Record<string, string[]> = {
+  '.cjs': ['.cts'],
+  '.js': ['.ts', '.tsx'],
+  '.mjs': ['.mts'],
+}
 
 function isNodeModulesPath(filepath: string): boolean {
   return normalizePath(filepath).split('/').includes('node_modules')
@@ -26,7 +41,9 @@ function isNodeModulesPath(filepath: string): boolean {
 
 /** JSON 文件可能带 BOM 保存，JSON.parse 不接受它 */
 function stripBom(code: string): string {
-  return code.charCodeAt(0) === 0xFEFF ? code.slice(1) : code
+  return code.charCodeAt(0) === 0xFEFF
+    ? code.slice(1)
+    : code
 }
 
 /**
@@ -275,7 +292,12 @@ export class PagesConfigLoader {
         this.recoveryPaths.add(filepath)
       this.currentWatchInput = {
         sources: [...this.lastSources],
-        dependencies: [...new Set([...this.lastDependencies, ...this.recoveryPaths])],
+        dependencies: [
+          ...new Set([
+            ...this.lastDependencies,
+            ...this.recoveryPaths,
+          ]),
+        ],
         recoveryCandidates: [...this.recoveryCandidates],
         recoveryDirectories: [...this.recoveryDirectories],
       }
@@ -306,7 +328,9 @@ export class PagesConfigLoader {
     const bundleDirectory = await mkdtemp(path.join(cacheDirectory, 'load-'))
     const runtime = normalizePath(path.join(bundleDirectory, 'runtime.mjs'))
     // 合成入口只用于通过 bundle-require 的扩展名校验，onResolve 会映射回原文件，无需落盘
-    const entry = scriptExtensions.test(source) ? source : path.join(bundleDirectory, 'entry.ts')
+    const entry = scriptExtensions.test(source)
+      ? source
+      : path.join(bundleDirectory, 'entry.ts')
     try {
       // runtime.mjs 提供公共解析助手，原文件位置由每个源模块注入的调用参数提供
       await writeFile(runtime, await configRuntimeSource(this.env, this.envDefine))
@@ -328,69 +352,88 @@ export class PagesConfigLoader {
           mainFields: ['main'],
           // 与 unconfig/jiti 的行为保持一致：省略扩展名的导入也要能命中
           // .mjs/.cjs/.mts/.cts，目录导入同样按这些后缀找 index
-          resolveExtensions: ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '.json'],
+          resolveExtensions: [
+            '.ts',
+            '.tsx',
+            '.mts',
+            '.cts',
+            '.js',
+            '.jsx',
+            '.mjs',
+            '.cjs',
+            '.json',
+          ],
           // ESM 产物中的本地 CJS 依赖仍可调用原生 require
           banner: { js: `import { createRequire as __uniPagesCreateRequire } from 'node:module'; const require = __uniPagesCreateRequire(import.meta.url);` },
-          plugins: [{
-            name: 'uni-pages-config-inputs',
-            setup(build) {
+          plugins: [
+            {
+              name: 'uni-pages-config-inputs',
+              setup(build) {
               // 打包成功的唯一时机：onEnd 报无错。配置在这之后才执行，所以这之后
               // 抛出的错误都来自执行阶段
-              build.onEnd((result) => {
-                if (result.errors.length === 0)
-                  bundled = true
-              })
-              build.onResolve({ filter: /.*/ }, async (args) => {
-                if (args.kind === 'entry-point')
-                  return { path: path.resolve(sourcePath) }
-                if (args.pluginData?.resolvingPackage)
-                  return
-                if (/^(?:node:|file:|data:)/.test(args.path))
-                  return { path: args.path, external: true }
-                if (args.path.startsWith('.') || path.isAbsolute(args.path)) {
-                  const directory = normalizeConfigPath(path.resolve(args.resolveDir, args.path), root)
-                  if (!isNodeModulesPath(directory) && !isConfigLoaderArtifact(directory, cacheDirectory)) {
-                    // 导入目标可能是尚未创建的目录；仅保留其内部范围，不放宽到父目录
-                    importDirectories.add(directory)
-                    for (const candidate of recoveryCandidatesFor(args.path, args.resolveDir))
-                      recoveryCandidates.add(normalizeConfigPath(candidate, root))
-                  }
-                  return
-                }
-                const result = await build.resolve(args.path, {
-                  importer: args.importer,
-                  resolveDir: args.resolveDir,
-                  kind: args.kind,
-                  namespace: args.namespace,
-                  pluginData: { resolvingPackage: true },
+                build.onEnd((result) => {
+                  if (result.errors.length === 0)
+                    bundled = true
                 })
-                if (result.errors.length)
-                  return { errors: result.errors, warnings: result.warnings }
-                // workspace 源码需要重新求值；已安装 TS/JSON 包也需转译，但不参与监听
-                if (path.isAbsolute(result.path) && (!isNodeModulesPath(result.path) || /\.(?:[cm]?tsx?|json)$/.test(result.path)))
-                  return { path: result.path }
-                const isRequire = args.kind === 'require-call' || args.kind === 'require-resolve'
-                return {
-                  path: !isRequire && path.isAbsolute(result.path) ? pathToFileURL(result.path).href : result.path,
-                  external: true,
-                }
-              })
-              // 在执行前保留输入文件；新依赖执行抛错时，修复该文件也能触发重载
-              build.onLoad({ filter: /.*/, namespace: 'file' }, async (args) => {
-                const file = normalizeConfigPath(args.path, root)
-                if (file === runtime)
-                  return { contents: await readFile(runtime, 'utf8'), loader: 'js' }
-                if (!isNodeModulesPath(file) && !isConfigLoaderArtifact(file, cacheDirectory))
-                  attempted.add(file)
-                if (file !== sourcePath && !scriptExtensions.test(file))
-                  return
-                const contents = file === sourcePath ? code : await readFile(args.path, 'utf8')
-                const transformed = await transformConfigSource(contents, path.resolve(file), runtime)
-                metaWarnings.push(...transformed.warnings)
-                return { contents: transformed.code, loader: 'js' }
-              })
+                build.onResolve({ filter: /.*/ }, async (args) => {
+                  if (args.kind === 'entry-point') {
+                    return {
+                      path: path.resolve(sourcePath),
+                    }
+                  }
+                  if (args.pluginData?.resolvingPackage)
+                    return
+                  if (/^(?:node:|file:|data:)/.test(args.path))
+                    return { path: args.path, external: true }
+                  if (args.path.startsWith('.') || path.isAbsolute(args.path)) {
+                    const directory = normalizeConfigPath(path.resolve(args.resolveDir, args.path), root)
+                    if (!isNodeModulesPath(directory) && !isConfigLoaderArtifact(directory, cacheDirectory)) {
+                    // 导入目标可能是尚未创建的目录；仅保留其内部范围，不放宽到父目录
+                      importDirectories.add(directory)
+                      for (const candidate of recoveryCandidatesFor(args.path, args.resolveDir))
+                        recoveryCandidates.add(normalizeConfigPath(candidate, root))
+                    }
+                    return
+                  }
+                  const result = await build.resolve(args.path, {
+                    importer: args.importer,
+                    resolveDir: args.resolveDir,
+                    kind: args.kind,
+                    namespace: args.namespace,
+                    pluginData: { resolvingPackage: true },
+                  })
+                  if (result.errors.length)
+                    return { errors: result.errors, warnings: result.warnings }
+                  // workspace 源码需要重新求值；已安装 TS/JSON 包也需转译，但不参与监听
+                  if (path.isAbsolute(result.path) && (!isNodeModulesPath(result.path) || /\.(?:[cm]?tsx?|json)$/.test(result.path)))
+                    return { path: result.path }
+                  const isRequire = args.kind === 'require-call' || args.kind === 'require-resolve'
+                  return {
+                    path: !isRequire && path.isAbsolute(result.path)
+                      ? pathToFileURL(result.path).href
+                      : result.path,
+                    external: true,
+                  }
+                })
+                // 在执行前保留输入文件；新依赖执行抛错时，修复该文件也能触发重载
+                build.onLoad({ filter: /.*/, namespace: 'file' }, async (args) => {
+                  const file = normalizeConfigPath(args.path, root)
+                  if (file === runtime)
+                    return { contents: await readFile(runtime, 'utf8'), loader: 'js' }
+                  if (!isNodeModulesPath(file) && !isConfigLoaderArtifact(file, cacheDirectory))
+                    attempted.add(file)
+                  if (file !== sourcePath && !scriptExtensions.test(file))
+                    return
+                  const contents = file === sourcePath
+                    ? code
+                    : await readFile(args.path, 'utf8')
+                  const transformed = await transformConfigSource(contents, path.resolve(file), runtime)
+                  metaWarnings.push(...transformed.warnings)
+                  return { contents: transformed.code, loader: 'js' }
+                })
+              },
             },
-          }],
+          ],
         },
       })
       for (const input of inputs) {
@@ -432,7 +475,12 @@ export class PagesConfigLoader {
       // 清理失败不能改变这次加载的结果，也不能覆盖原始错误；残留目录仍被
       // 产物身份过滤排除，不会进入输入索引或监听
       try {
-        await rm(bundleDirectory, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 })
+        await rm(bundleDirectory, {
+          recursive: true,
+          force: true,
+          maxRetries: 3,
+          retryDelay: 50,
+        })
       }
       catch (error) {
         debug.error('Failed to remove config loader directory %s:', bundleDirectory, error)
@@ -468,7 +516,11 @@ function unwrapConfig(value: unknown): unknown {
     if (key === 'default' || key in result || item === result)
       continue
     try {
-      Object.defineProperty(result, key, { configurable: true, enumerable: true, get: () => (value as Record<string, unknown>)[key] })
+      Object.defineProperty(result, key, {
+        configurable: true,
+        enumerable: true,
+        get: () => (value as Record<string, unknown>)[key],
+      })
     }
     catch {}
   }

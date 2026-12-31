@@ -142,7 +142,9 @@ export class PageContext {
         const pageFile = queryPageRules(undefined, () => this.pageFileForEvent(file, normalizeConfigPath(file, this.root)))
         if (pageFile) {
           debug.pages(`File changed: ${pageFile}`)
-          this.queuePageUpdate(event === 'change' ? pageFile : undefined)
+          this.queuePageUpdate(event === 'change'
+            ? pageFile
+            : undefined)
         }
       },
       () => this.queuePageUpdate(),
@@ -153,7 +155,9 @@ export class PageContext {
     const debugOption = this.options.debug
     if (debugOption) {
       const prefix = 'vite-plugin-uni-pages:'
-      const suffix = typeof debugOption === 'boolean' ? '*' : debugOption
+      const suffix = typeof debugOption === 'boolean'
+        ? '*'
+        : debugOption
       dbg.enable(`${prefix}${suffix}`)
     }
     this.resolvedPagesJSONPath = resolvePagesJsonPath(this.root, this.options.outDir)
@@ -253,7 +257,11 @@ export class PageContext {
     if (!this.generatedPathsCache) {
       this.generatedPathsCache = [
         normalizeConfigPath(this.resolvedPagesJSONPath, this.root),
-        ...this.options.dts ? [normalizeConfigPath(this.options.dts, this.root)] : [],
+        ...this.options.dts
+          ? [
+              normalizeConfigPath(this.options.dts, this.root),
+            ]
+          : [],
       ]
     }
     return this.generatedPathsCache
@@ -328,7 +336,9 @@ export class PageContext {
     if (!watchDisabled) {
       this.pageWatcherStart = {
         options: watcher.options,
-        ignored: (this._server?.watcher as unknown) === watcher ? this._server?.watcher.options.ignored : undefined,
+        ignored: (this._server?.watcher as unknown) === watcher
+          ? this._server?.watcher.options.ignored
+          : undefined,
       }
       this.startPageWatcher()
     }
@@ -393,7 +403,14 @@ export class PageContext {
         added.add(file)
     }
     catch (error) {
-      this.logger?.error(`Failed to watch ${description}: ${error instanceof Error ? error.message : error}`, { timestamp: true, error: error instanceof Error ? error : undefined })
+      this.logger?.error(`Failed to watch ${description}: ${error instanceof Error
+        ? error.message
+        : error}`, {
+        timestamp: true,
+        error: error instanceof Error
+          ? error
+          : undefined,
+      })
     }
   }
 
@@ -439,7 +456,14 @@ export class PageContext {
 
   /** 记录 watcher 更新失败，避免未处理的拒绝终止进程 */
   private logUpdateFailure(error: unknown): void {
-    this.logger?.error(`Failed to update pages.json after a file change: ${error instanceof Error ? error.message : error}`, { timestamp: true, error: error instanceof Error ? error : undefined })
+    this.logger?.error(`Failed to update pages.json after a file change: ${error instanceof Error
+      ? error.message
+      : error}`, {
+      timestamp: true,
+      error: error instanceof Error
+        ? error
+        : undefined,
+    })
   }
 
   /**
@@ -452,8 +476,12 @@ export class PageContext {
   private queuePageUpdate(filepath?: string): void {
     if (this.disposed)
       return
-    if (!this.pendingPageUpdate)
-      this.pendingPageUpdate = { full: false, files: new Set() }
+    if (!this.pendingPageUpdate) {
+      this.pendingPageUpdate = {
+        full: false,
+        files: new Set(),
+      }
+    }
     if (filepath)
       this.pendingPageUpdate.files.add(filepath)
     else
@@ -520,13 +548,17 @@ export class PageContext {
    * @throws 生成、写入或声明输出失败时拒绝；声明输出失败前 pages.json 可能已更新
    */
   async updatePagesJSON(filepath?: string): Promise<boolean> {
-    return this.enqueuePagesUpdate(filepath ? [filepath] : undefined)
+    return this.enqueuePagesUpdate(filepath
+      ? [filepath]
+      : undefined)
   }
 
   private enqueuePagesUpdate(files?: readonly string[]): Promise<boolean> {
     if (this.disposed)
       return Promise.resolve(false)
-    const update = this.pendingUpdate.then(() => this.disposed ? false : this.generatePagesJSON(files))
+    const update = this.pendingUpdate.then(() => this.disposed
+      ? false
+      : this.generatePagesJSON(files))
     this.pendingUpdate = update.then(() => {}, () => {})
     return update
   }
@@ -536,7 +568,9 @@ export class PageContext {
     // 未收录文件或身份变化需要完整刷新，不能沿用旧来源的内容缓存
     const incremental = !!candidates?.length && candidates.every(pages => pages.length > 0)
     if (incremental) {
-      const pages = [...new Set(candidates.flat())]
+      const pages = [
+        ...new Set(candidates.flat()),
+      ]
       await Promise.all(pages.map(page => page.read()))
       if (!pages.some(page => page.hasChanged())) {
         debug.cache('Page metadata is unchanged, skipping generation')
@@ -748,7 +782,9 @@ export class PageContext {
           pages.set(pagePath.absolutePath, page)
       }
     }
-    debug.pages([...pages.keys()])
+    debug.pages([
+      ...pages.keys(),
+    ])
     this.mainPageCandidates = pages
     this.pages = new Map(pages)
   }
@@ -786,7 +822,10 @@ export class PageContext {
 
   private pageEnvironment(): PageEnvironment {
     // setLogger 可能在 Page 创建之后才调用，读取时再取当前 logger
-    return { platform: this.platform, getLogger: () => this.logger }
+    return {
+      platform: this.platform,
+      getLogger: () => this.logger,
+    }
   }
 
   /** 页面来源的原始声明规则，用于冲突诊断；hook 页面可能没有 */
@@ -794,7 +833,9 @@ export class PageContext {
     if (source.root === undefined)
       return this.options.dir
     const pattern = this.options.subPackagePatterns[source.ruleIndex]
-    return typeof pattern === 'string' ? pattern : pattern?.dir
+    return typeof pattern === 'string'
+      ? pattern
+      : pattern?.dir
   }
 
   /**
@@ -804,17 +845,28 @@ export class PageContext {
    */
   private findPages(filepath: string): Page[] {
     const absolute = normalizePath(path.resolve(this.root, filepath))
-    const groups = [this.mainPageCandidates, ...this.subPageCandidates.values(), this.pages, ...this.subPages.values()]
+    const groups = [
+      this.mainPageCandidates,
+      ...this.subPageCandidates.values(),
+      this.pages,
+      ...this.subPages.values(),
+    ]
     const identity = resolvePageIdentity(absolute)
     if (!identity)
       return []
-    const matched = groups.flatMap(pages => [...pages.entries()].flatMap(([file, page]) => {
+    const matched = groups.flatMap(pages => [
+      ...pages.entries(),
+    ].flatMap(([file, page]) => {
       const source = this.pageSources.get(page)
-      return file === absolute || source?.identity === identity ? [page] : []
+      return file === absolute || source?.identity === identity
+        ? [page]
+        : []
     }))
     if (matched.some(page => this.pageSources.get(page)?.identity !== identity || resolvePageIdentity(page.path.absolutePath) !== identity))
       return []
-    return [...new Set(matched)]
+    return [
+      ...new Set(matched),
+    ]
   }
 
   /**
@@ -842,7 +894,10 @@ export class PageContext {
     debug.subPages(JSON.stringify(paths, null, 2))
 
     this.subPageCandidates = subPages
-    this.subPages = new Map([...subPages].map(([dir, pages]) => [dir, new Map(pages)]))
+    this.subPages = new Map([...subPages].map(([dir, pages]) => [
+      dir,
+      new Map(pages),
+    ]))
   }
 
   /**
@@ -860,7 +915,9 @@ export class PageContext {
       if (!previous || comparePageSources(source, previous) < 0)
         selected.set(source.absolute, source)
     }
-    return new Map([...selected.values()].map(source => [source.dir, source]))
+    return new Map([
+      ...selected.values(),
+    ].map(source => [source.dir, source]))
   }
 
   /** 获取目录的最终分包 root，未登记时相对 outDir 计算默认值 */
@@ -879,12 +936,21 @@ export class PageContext {
   private async resolveScanSources(): Promise<void> {
     const candidates: PageCandidate[] = []
     // 关闭页面合并时没有扫描结果，不需要为空的来源集合再展开一次目录
-    const subSources = this.options.mergePages ? this.subPackageSourcesByDir() : new Map<string, SubPackageDirectorySource>()
-    const groups: [string | undefined, Map<string, Page>][] = [[undefined, this.pages], ...this.subPages]
+    const subSources = this.options.mergePages
+      ? this.subPackageSourcesByDir()
+      : new Map<string, SubPackageDirectorySource>()
+    const groups: [string | undefined, Map<string, Page>][] = [
+      [undefined, this.pages],
+      ...this.subPages,
+    ]
     // 宏可能异步求值，保持并行读取，来源决议仍按原顺序
-    await Promise.all(groups.flatMap(([, pages]) => [...pages.values()].map(page => page.ensureLoaded())))
+    await Promise.all(groups.flatMap(([, pages]) => [
+      ...pages.values(),
+    ].map(page => page.ensureLoaded())))
     for (const [dir, pages] of groups) {
-      const root = dir === undefined ? undefined : this.subPackageRoot(dir)
+      const root = dir === undefined
+        ? undefined
+        : this.subPackageRoot(dir)
       for (const [file, page] of pages) {
         if (page.skipped)
           continue
@@ -899,7 +965,9 @@ export class PageContext {
         const identity = original?.identity ?? resolvePageIdentity(file)
         if (!identity)
           continue
-        const source = dir === undefined ? undefined : subSources.get(dir)
+        const source = dir === undefined
+          ? undefined
+          : subSources.get(dir)
         const ruleIndex = source?.ruleIndex ?? original?.ruleIndex ?? this.options.subPackages.indexOf(dir!)
         candidates.push({
           ...original,
@@ -927,7 +995,10 @@ export class PageContext {
     const active = new Set(candidates.map(source => source.page))
     const representatives = new Set(selected.map(source => source.page))
     // 跳过的页面仍保留读取缓存，但不认领身份或路由
-    for (const pages of [this.pages, ...this.subPages.values()]) {
+    for (const pages of [
+      this.pages,
+      ...this.subPages.values(),
+    ]) {
       for (const [file, page] of pages) {
         if (active.has(page) && !representatives.has(page))
           pages.delete(file)
@@ -958,7 +1029,9 @@ export class PageContext {
 
     const parseMeta = dedupeByPath(result)
 
-    return packageType === 'main' ? this.setHomePage(parseMeta) : parseMeta
+    return packageType === 'main'
+      ? this.setHomePage(parseMeta)
+      : parseMeta
   }
 
   /**
@@ -1000,7 +1073,9 @@ export class PageContext {
       }
     }
 
-    result.sort(page => (page.type === 'home' ? -1 : 0))
+    result.sort(page => (page.type === 'home'
+      ? -1
+      : 0))
 
     return result
   }
@@ -1056,7 +1131,10 @@ export class PageContext {
       // uni-app 用 join(root, path) 定位源文件，去掉这段反而指向不存在的
       // 页面。root 本身保持干净，才是这个选项要解决的问题
       const parsedPages = (await this.parsePages(pages, 'sub', overrides))
-        .map(page => ({ ...page, path: normalizePath(path.relative(root, page.path)) }))
+        .map(page => ({
+          ...page,
+          path: normalizePath(path.relative(root, page.path)),
+        }))
       packagesByRoot.set(root, {
         root,
         pages: parsedPages,
@@ -1076,7 +1154,9 @@ export class PageContext {
       }
     }
 
-    this.subPageMetaData = [...packagesByRoot.values()].filter(meta => meta.pages.length > 0)
+    this.subPageMetaData = [
+      ...packagesByRoot.values(),
+    ].filter(meta => meta.pages.length > 0)
     debug.subPages(this.subPageMetaData)
   }
 }
@@ -1120,7 +1200,9 @@ function dedupeByPath<T extends { path: string }>(pageMetaData: T[]): T[] {
   for (const page of pageMetaData)
     byPath.set(page.path, page)
 
-  return [...byPath.values()]
+  return [
+    ...byPath.values(),
+  ]
 }
 
 /**
@@ -1151,7 +1233,9 @@ export function filterPlatformSuffixPages(pages: InternalPages, platform: string
       const slash = page.path.lastIndexOf('/')
       const fileName = page.path.slice(slash + 1)
       const dot = fileName.indexOf('.')
-      return dot === -1 ? page : { ...page, path: `${page.path.slice(0, slash + 1)}${fileName.slice(0, dot)}` }
+      return dot === -1
+        ? page
+        : { ...page, path: `${page.path.slice(0, slash + 1)}${fileName.slice(0, dot)}` }
     })
 }
 
@@ -1174,8 +1258,11 @@ function mergePageMetaDataArray(pageMetaData: InternalPages): InternalPages {
       // 下一次运行），判断看键是否存在（Object.hasOwn），不看值真不真；继承来的
       // style 键不算条目自己的，Object.assign 也从不拷贝继承键。
       // 实践中 style 值都是普通对象（JSON 解析 / 对象字面量）
-      if (!Object.hasOwn(page, 'style'))
-        mergedPage.style = Object.assign({ ...(mergedPage.style ?? {}) }, page.style ?? {})
+      if (!Object.hasOwn(page, 'style')) {
+        mergedPage.style = Object.assign({
+          ...(mergedPage.style ?? {}),
+        }, page.style ?? {})
+      }
       Object.assign(mergedPage, page)
     }
     result.push(mergedPage)

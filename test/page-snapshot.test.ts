@@ -9,8 +9,13 @@ function fixture(definition?: string) {
   const workspace = createFixture('uni-pages-page-snapshot-')
   workspace.writePage('pages/detail.vue', definition || undefined)
   const file = normalizePath(workspace.path('pages/detail.vue'))
-  const logger = { warn: vi.fn() }
-  const page = new Page({ platform: 'h5', getLogger: () => logger as unknown as Logger }, {
+  const logger = {
+    warn: vi.fn(),
+  }
+  const page = new Page({
+    platform: 'h5',
+    getLogger: () => logger as unknown as Logger,
+  }, {
     relativePath: 'pages/detail',
     absolutePath: file,
   })

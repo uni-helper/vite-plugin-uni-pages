@@ -112,7 +112,12 @@ export function mergePlatformItems<T extends object = Record<string, unknown>>(s
   // 判断“新增键”必须用它而不是合并后的 map：只属于当前平台的旧条目在
   // 下面会被跳过，之后又被当前配置加回来，但它不是新增条目，不能跟着
   // 配置挪位置
-  const sourceOrder = orderByConfig ? { seen: new Set<string>(), order: [] as string[] } : undefined
+  const sourceOrder = orderByConfig
+    ? {
+        seen: new Set<string>(),
+        order: [] as string[],
+      }
+    : undefined
   const variantsOf = (uniqueKey: string): MultiPlatformItem<T>[] => {
     const list = mergedMap.get(uniqueKey) || []
     mergedMap.set(uniqueKey, list)
@@ -146,7 +151,9 @@ export function mergePlatformItems<T extends object = Record<string, unknown>>(s
         platformStr: '',
         passthrough: {
           before: sanitizePassthroughComments(beforeComments, conditionalComment),
-          after: [lineComment(' #endif')],
+          after: [
+            lineComment(' #endif'),
+          ],
         },
       })
       continue
@@ -169,12 +176,19 @@ export function mergePlatformItems<T extends object = Record<string, unknown>>(s
     if (platforms.length === 0)
       continue
 
-    variantsOf(uniqueKey).push({ payload: item, valueStr: stringifyForCompare(item), platforms, platformStr: platforms.join(' || ') })
+    variantsOf(uniqueKey).push({
+      payload: item,
+      valueStr: stringifyForCompare(item),
+      platforms,
+      platformStr: platforms.join(' || '),
+    })
   }
 
   // 记下磁盘上已有键的顺序：部分覆盖时只给真正新增的键落位，既有
   // 键保持磁盘序（规则 6）
-  const orderOptions = sourceOrder ? { diskOrder: sourceOrder.order } : undefined
+  const orderOptions = sourceOrder
+    ? { diskOrder: sourceOrder.order }
+    : undefined
 
   // 3. 把本轮扫描的条目合并进 mergedMap
   // 扫描条目上的 `type` 标记按设计保留（后面运行里 ensureHomePageFirst
@@ -214,7 +228,9 @@ export function mergePlatformItems<T extends object = Record<string, unknown>>(s
   const owningPlatforms = collectVariantPlatforms(mergedMap)
 
   // 把生成标记写进 result 的 Symbol.for(`before:0`)
-  result[Symbol.for('before:0') as CommentSymbol] = [lineComment(` ${GENERATION_MARKER_PREFIX} ${platformUnionStr}`)]
+  result[Symbol.for('before:0') as CommentSymbol] = [
+    lineComment(` ${GENERATION_MARKER_PREFIX} ${platformUnionStr}`),
+  ]
 
   // 计算输出顺序：只有 tabBar list 启用配置序摆放（orderByConfig 由
   // 调用方决定）。配置覆盖全部既有键时整体重排；否则只把新增的
@@ -250,10 +266,16 @@ export function mergePlatformItems<T extends object = Record<string, unknown>>(s
           lineComment(` #ifdef ${platformStr}`),
         ]
 
-        result[Symbol.for(`after:${result.length - 1}`) as CommentSymbol] = [lineComment(' #endif')]
+        result[Symbol.for(`after:${result.length - 1}`) as CommentSymbol] = [
+          lineComment(' #endif'),
+        ]
       }
     }
   }
 
-  return { items: result, platformUnion, owningPlatforms: [...owningPlatforms].sort() }
+  return {
+    items: result,
+    platformUnion,
+    owningPlatforms: [...owningPlatforms].sort(),
+  }
 }

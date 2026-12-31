@@ -19,16 +19,22 @@ function commentsAt(items: CommentArray<CommentObject>, key: string): string[] {
 
 function sourceWithMarker(platform: string, items: object[] = []): CommentArray<CommentObject> {
   const source = new CommentArrayValue<CommentObject>()
-  setComments(source, 'before:0', [lineComment(` ${GENERATION_MARKER_PREFIX} ${platform}`)])
+  setComments(source, 'before:0', [
+    lineComment(` ${GENERATION_MARKER_PREFIX} ${platform}`),
+  ])
   source.push(...items as CommentObject[])
   return source
 }
 
 describe('pages.json 数组适配器', () => {
   it('内容相同的条目把当前平台叠进已有变体，输出不额外包裹', () => {
-    const source = sourceWithMarker('H5', [{ path: 'pages/index' }])
+    const source = sourceWithMarker('H5', [
+      { path: 'pages/index' },
+    ])
 
-    const merged = mergePlatformItems(source, 'MP-WEIXIN', [{ path: 'pages/index' }], 'path')
+    const merged = mergePlatformItems(source, 'MP-WEIXIN', [
+      { path: 'pages/index' },
+    ], 'path')
 
     expect(merged.items.map(item => item.path)).toEqual(['pages/index'])
     expect(merged.platformUnion).toEqual(['H5', 'MP-WEIXIN'])
@@ -38,10 +44,18 @@ describe('pages.json 数组适配器', () => {
   })
 
   it('内容不同的条目各自保留 #ifdef 变体', () => {
-    const source = sourceWithMarker('H5', [{ path: 'pages/index', style: { navigationBarTitleText: 'H5' } }])
+    const source = sourceWithMarker('H5', [
+      {
+        path: 'pages/index',
+        style: { navigationBarTitleText: 'H5' },
+      },
+    ])
 
     const merged = mergePlatformItems(source, 'MP-WEIXIN', [
-      { path: 'pages/index', style: { navigationBarTitleText: '微信' } },
+      {
+        path: 'pages/index',
+        style: { navigationBarTitleText: '微信' },
+      },
     ], 'path')
 
     expect(merged.items).toHaveLength(2)
@@ -51,7 +65,9 @@ describe('pages.json 数组适配器', () => {
   })
 
   it('手写 #ifndef 块原样保留，不并入当前平台', () => {
-    const source = sourceWithMarker('H5', [{ path: 'pages/manual' }])
+    const source = sourceWithMarker('H5', [
+      { path: 'pages/manual' },
+    ])
     setComments(source, 'before:0', [
       lineComment(` ${GENERATION_MARKER_PREFIX} H5`),
       lineComment(' #ifndef MP-WEIXIN'),

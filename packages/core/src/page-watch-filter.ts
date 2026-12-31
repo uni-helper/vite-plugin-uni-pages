@@ -15,18 +15,26 @@ import { normalizePath } from 'vite'
  */
 export function createPageWatchFilter(ignored: WatchOptions['ignored'], root: string, cwd = process.cwd()): (file: string, stats?: Stats) => boolean {
   const base = cwd || process.cwd()
-  const normalized = (ignored === undefined ? [] : Array.isArray(ignored) ? ignored : [ignored]).map((matcher) => {
+  const normalized = (ignored === undefined
+    ? []
+    : Array.isArray(ignored)
+      ? ignored
+      : [ignored]).map((matcher) => {
     if (typeof matcher !== 'string')
       return matcher
     // 否定前缀参与 anymatch 语义，必须先剥离再解析相对路径
     const negative = matcher.startsWith('!')
-    const pattern = negative ? matcher.slice(1) : matcher
+    const pattern = negative
+      ? matcher.slice(1)
+      : matcher
     // `**/` 开头的规则继续匹配任意绝对路径；其余相对规则与 chokidar 一样
     // 相对 watcher cwd（默认 process.cwd）解析
     const resolved = path.isAbsolute(pattern) || pattern.startsWith('**/') || pattern.startsWith('**\\')
       ? normalizePath(pattern)
       : normalizePath(path.resolve(path.join(base, pattern)))
-    return negative ? `!${resolved}` : resolved
+    return negative
+      ? `!${resolved}`
+      : resolved
   })
   // 字面目录规则同时覆盖后代，与 Vite 的 Chokidar 规则保持一致
   const matchers = [

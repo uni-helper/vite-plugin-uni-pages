@@ -103,7 +103,15 @@ async function start(root: string, mode: 'serve' | 'build', options: UserOptions
       configFile: false,
       logLevel: 'silent',
       plugins: [plugin],
-      build: { watch: {}, outDir: 'dist', lib: { entry: path.join(root, 'entry.js'), formats: ['es'], fileName: () => 'entry.mjs' } },
+      build: {
+        watch: {},
+        outDir: 'dist',
+        lib: {
+          entry: path.join(root, 'entry.js'),
+          formats: ['es'],
+          fileName: () => 'entry.mjs',
+        },
+      },
     })
     if (Array.isArray(result) || !('close' in result))
       throw new Error('Expected a Rollup watcher')
@@ -122,7 +130,14 @@ async function start(root: string, mode: 'serve' | 'build', options: UserOptions
   }
   await settleUpdates()
   const contentWatcher = () => context.pageWatcher.watcher as unknown as FSWatcher
-  return { watcher: watcher!, contentWatcher, updatePages: updatePages!, events, settleUpdates, scheduledUpdates: () => updates.mock.calls.length }
+  return {
+    watcher: watcher!,
+    contentWatcher,
+    updatePages: updatePages!,
+    events,
+    settleUpdates,
+    scheduledUpdates: () => updates.mock.calls.length,
+  }
 }
 
 afterEach(async () => {
@@ -139,7 +154,9 @@ describe.each(['serve', 'build'] as const)('%s 页面排除规则', (mode) => {
     const root = fixture()
     page(root, 'src/pages/index.vue')
     page(root, 'src/pages/hidden.vue')
-    const { watcher, events, settleUpdates, scheduledUpdates } = await start(root, mode, { exclude: ['src/pages/hidden.vue'] })
+    const { watcher, events, settleUpdates, scheduledUpdates } = await start(root, mode, {
+      exclude: ['src/pages/hidden.vue'],
+    })
     expect(output(root).pages.map((page: any) => page.path)).toEqual(['src/pages/index'])
     await waitForSubscription(watcher, path.join(root, 'src/pages'))
     const before = scheduledUpdates()
@@ -157,7 +174,10 @@ describe.each(['serve', 'build'] as const)('%s 页面排除规则', (mode) => {
     write(root, 'package.json', '{"type":"module"}')
     write(root, 'src/hidden/config.ts', `export const title = '初始配置'`)
     write(root, 'pages.config.ts', `import { title } from './src/hidden/config.ts'; export default { globalStyle: { navigationBarTitleText: title } }`)
-    const { watcher, events, scheduledUpdates } = await start(root, mode, { dir: 'src', exclude: ['src/hidden'] })
+    const { watcher, events, scheduledUpdates } = await start(root, mode, {
+      dir: 'src',
+      exclude: ['src/hidden'],
+    })
     expect(output(root).pages.map((page: any) => page.path)).toEqual(['src/pages/index'])
     expect(output(root).globalStyle.navigationBarTitleText).toBe('初始配置')
     await waitForSubscription(watcher, path.join(root, 'src/hidden'))
@@ -173,7 +193,12 @@ describe.each(['serve', 'build'] as const)('%s 页面排除规则', (mode) => {
     const root = fixture()
     const { watcher, events, settleUpdates, scheduledUpdates } = await start(root, mode, {
       dir: 'main/*/pages',
-      subPackages: [{ dir: 'nested/deep/packages/*/pages', root: dir => path.posix.dirname(dir) }],
+      subPackages: [
+        {
+          dir: 'nested/deep/packages/*/pages',
+          root: dir => path.posix.dirname(dir),
+        },
+      ],
       exclude: ['nested/deep/packages/hidden'],
     })
     expect(output(root).pages).toEqual([])
@@ -193,10 +218,17 @@ describe.each(['serve', 'build'] as const)('%s 页面排除规则', (mode) => {
     await vi.waitFor(() => {
       const packages = output(root).subPackages
       expect(packages).toHaveLength(1)
-      expect(packages).toMatchObject([{
-        root: 'nested/deep/packages/account',
-        pages: [{ path: 'pages/profile', style: { navigationBarTitleText: '新增有效页面' } }],
-      }])
+      expect(packages).toMatchObject([
+        {
+          root: 'nested/deep/packages/account',
+          pages: [
+            {
+              path: 'pages/profile',
+              style: { navigationBarTitleText: '新增有效页面' },
+            },
+          ],
+        },
+      ])
     }, { timeout: 10000 })
   }, 30000)
 
@@ -234,10 +266,14 @@ describe.each(['serve', 'build'] as const)('%s 页面排除规则', (mode) => {
     exclude.splice(0)
     await updatePages()
     await settleUpdates()
-    expect(output(root).subPackages).toMatchObject([{
-      root: '../external/account/pages',
-      pages: [{ path: 'existing' }],
-    }])
+    expect(output(root).subPackages).toMatchObject([
+      {
+        root: '../external/account/pages',
+        pages: [
+          { path: 'existing' },
+        ],
+      },
+    ])
 
     await waitForSubscription(contentWatcher(), externalPages)
     page(workspace, 'external/account/pages/added.vue')

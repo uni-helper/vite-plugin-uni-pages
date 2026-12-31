@@ -74,7 +74,12 @@ export function ensureHomePageFirst(pagesArray: InternalPages | undefined, homeP
 
   for (let i = 0; i < length; i++) {
     const sourceIndex = order[i]
-    const before = i === 0 ? [...markerTokens, ...beforeTokens[sourceIndex]] : beforeTokens[sourceIndex]
+    const before = i === 0
+      ? [
+          ...markerTokens,
+          ...beforeTokens[sourceIndex],
+        ]
+      : beforeTokens[sourceIndex]
     if (before.length > 0)
       commentArray[Symbol.for(`before:${i}`) as CommentSymbol] = before
     if (afterTokens[sourceIndex].length > 0)

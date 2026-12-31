@@ -73,7 +73,13 @@ async function start(mode: 'dev' | 'build', extraFiles: string[] = [], userOptio
   const record = (kind: string, event: string, file: string, watchedPath?: string): void => {
     const key = normalizeConfigPath(file, root)
     const events = history.get(key) || []
-    events.push({ time: Math.round(performance.now()), kind, event, file: normalizePath(file), watchedPath })
+    events.push({
+      time: Math.round(performance.now()),
+      kind,
+      event,
+      file: normalizePath(file),
+      watchedPath,
+    })
     history.set(key, events.slice(-20))
   }
   const diagnose = (stage: string, file: string): string => {
@@ -129,7 +135,14 @@ async function start(mode: 'dev' | 'build', extraFiles: string[] = [], userOptio
       plugins: [plugin],
       css: { postcss: {} },
       logLevel: 'silent',
-      build: { watch: {}, lib: { entry: path.join(root, 'entry.js'), formats: ['es'] }, minify: false },
+      build: {
+        watch: {},
+        lib: {
+          entry: path.join(root, 'entry.js'),
+          formats: ['es'],
+        },
+        minify: false,
+      },
     })
     if (Array.isArray(result) || !('on' in result))
       throw new Error('Expected a watch build')
@@ -142,9 +155,14 @@ async function start(mode: 'dev' | 'build', extraFiles: string[] = [], userOptio
   // 而 chokidar 的 getWatched() 报的是链接目标的真实路径
   await vi.waitFor(() => {
     const watchedFiles = Object.entries(watched!.getWatched()).flatMap(([directory, files]) =>
-      files.map(file => normalizeConfigPath(path.resolve(directory, file), root)),
-    )
-    const targets = ['pages.config.ts', 'leaf.ts', 'old-leaf.ts', 'src/pages/index.vue', ...extraFiles].filter(file => fs.existsSync(path.join(root, file)))
+      files.map(file => normalizeConfigPath(path.resolve(directory, file), root)))
+    const targets = [
+      'pages.config.ts',
+      'leaf.ts',
+      'old-leaf.ts',
+      'src/pages/index.vue',
+      ...extraFiles,
+    ].filter(file => fs.existsSync(path.join(root, file)))
     for (const file of targets)
       expect(watchedFiles).toContain(normalizeConfigPath(path.join(root, file), root))
   }, { timeout: 10000 })
@@ -181,7 +199,9 @@ async function start(mode: 'dev' | 'build', extraFiles: string[] = [], userOptio
     }
     await settleUpdates()
   }
-  await ready(extraFiles[0] ?? (fs.existsSync(path.join(root, 'pages.config.ts')) ? 'pages.config.ts' : 'src/pages/index.vue'))
+  await ready(extraFiles[0] ?? (fs.existsSync(path.join(root, 'pages.config.ts'))
+    ? 'pages.config.ts'
+    : 'src/pages/index.vue'))
   const save = async (file: string, content: string, stage = 'save'): Promise<void> => {
     const absolute = normalizeConfigPath(path.join(root, file), root)
     let observed = false
@@ -227,20 +247,42 @@ async function start(mode: 'dev' | 'build', extraFiles: string[] = [], userOptio
       watched!.off('unlink', onUnlink)
     }
   }
-  return { watcher: watched!, scheduledUpdates: () => updates.mock.calls.length, registrationCount, settleUpdates, save, remove }
+  return {
+    watcher: watched!,
+    scheduledUpdates: () => updates.mock.calls.length,
+    registrationCount,
+    settleUpdates,
+    save,
+    remove,
+  }
 }
 
 describe('真实配置依赖 watcher', () => {
   describe.each(['dev', 'build'] as const)('%s', (mode) => {
-    it.each(['pages.config', 'pages.custom', 'pages.config.ts', 'pages.config.json'])('配置入口 %s 修改后更新产物', async (filename) => {
+    it.each([
+      'pages.config',
+      'pages.custom',
+      'pages.config.ts',
+      'pages.config.json',
+    ])('配置入口 %s 修改后更新产物', async (filename) => {
       fs.unlinkSync(path.join(root, 'pages.config.ts'))
       const serialize = (title: string): string => {
-        const config = JSON.stringify({ globalStyle: { navigationBarTitleText: title } })
-        return filename.endsWith('.ts') ? `export default ${config}` : config
+        const config = JSON.stringify({
+          globalStyle: { navigationBarTitleText: title },
+        })
+        return filename.endsWith('.ts')
+          ? `export default ${config}`
+          : config
       }
       write(filename, serialize('entry-initial'))
       const options: UserOptions = filename === 'pages.custom'
-        ? { configSource: { files: filename, extensions: [], parser: file => JSON.parse(fs.readFileSync(file, 'utf8')) } }
+        ? {
+            configSource: {
+              files: filename,
+              extensions: [],
+              parser: file => JSON.parse(fs.readFileSync(file, 'utf8')),
+            },
+          }
         : {}
       const { save, settleUpdates } = await start(mode, [filename], options)
       expect(output().globalStyle.navigationBarTitleText).toBe('entry-initial')
@@ -258,8 +300,12 @@ describe('真实配置依赖 watcher', () => {
       ['settings.bundled_config.ts', 'nested'],
       ['__unconfig_constants.ts', 'nested'],
     ])('%s 作为 %s 可单次修改、删除恢复，并隔离 transform 产物', async (filename, position) => {
-      const entry = position === 'entry' ? filename : 'pages.config.ts'
-      const target = position === 'nested' ? `nested/${filename}` : filename
+      const entry = position === 'entry'
+        ? filename
+        : 'pages.config.ts'
+      const target = position === 'nested'
+        ? `nested/${filename}`
+        : filename
       fs.mkdirSync(path.join(root, 'nested'))
       const code = (title: string): string => `export default { globalStyle: { navigationBarTitleText: '${title}' } }`
       write(target, code('before'))
@@ -272,14 +318,20 @@ describe('真实配置依赖 watcher', () => {
       const neighbor = `__unconfig_${entry}`
       write(neighbor, 'real-neighbor')
       const { watcher, save, remove, scheduledUpdates, settleUpdates } = await start(mode, [entry, target], {
-        configSource: { files: entry, extensions: [], transform: code => `${code}\n// transformed in memory` },
+        configSource: {
+          files: entry,
+          extensions: [],
+          transform: code => `${code}\n// transformed in memory`,
+        },
       })
       expect(output().globalStyle.navigationBarTitleText).toBe('before')
       await save(target, code('after'))
       expect(output().globalStyle.navigationBarTitleText).toBe('after')
       vi.spyOn(console, 'error').mockImplementation(() => {})
       await remove(target)
-      expect(output().globalStyle?.navigationBarTitleText).toBe(position === 'entry' ? undefined : 'after')
+      expect(output().globalStyle?.navigationBarTitleText).toBe(position === 'entry'
+        ? undefined
+        : 'after')
       await save(target, code('restored'))
       expect(output().globalStyle.navigationBarTitleText).toBe('restored')
       if (position !== 'entry') {
@@ -292,7 +344,10 @@ describe('真实配置依赖 watcher', () => {
         expect(output().globalStyle.navigationBarTitleText).toBe('next')
       }
       await settleUpdates()
-      const subscriptions = Object.entries(watcher.getWatched()).flatMap(([directory, names]) => [directory, ...names.map(name => path.join(directory, name))])
+      const subscriptions = Object.entries(watcher.getWatched()).flatMap(([directory, names]) => [
+        directory,
+        ...names.map(name => path.join(directory, name)),
+      ])
       expect(subscriptions.filter(file => isConfigLoaderArtifact(file, path.join(root, 'node_modules/.cache/uni-pages')))).toEqual([])
       expect(fs.readdirSync(path.join(root, 'node_modules/.cache/uni-pages'))).toEqual([])
       expect(fs.readFileSync(path.join(root, neighbor), 'utf8')).toBe('real-neighbor')
@@ -303,8 +358,11 @@ describe('真实配置依赖 watcher', () => {
       vi.spyOn(console, 'error').mockImplementation(() => {})
       const config = (file: string): string => `import { title } from './${file}'; export default { globalStyle: { navigationBarTitleText: title } }`
       for (const file of ['a.ts', 'b.ts']) {
-        if (failure !== 'missing')
-          await save(file, failure === 'syntax' ? 'export const title =' : `throw new Error('broken'); export const title = 'unused'`)
+        if (failure !== 'missing') {
+          await save(file, failure === 'syntax'
+            ? 'export const title ='
+            : `throw new Error('broken'); export const title = 'unused'`)
+        }
         await save('pages.config.ts', config(file))
         expect(output().globalStyle.navigationBarTitleText).toBe('initial')
       }
@@ -322,7 +380,9 @@ describe('真实配置依赖 watcher', () => {
         'config/package.json': '{"main":"./custom.ts"}',
         'config/custom.ts': `export const title = 'directory-recovered'`,
       }
-      const existingFile = missingFile === 'config/custom.ts' ? 'config/package.json' : 'config/custom.ts'
+      const existingFile = missingFile === 'config/custom.ts'
+        ? 'config/package.json'
+        : 'config/custom.ts'
       write(existingFile, files[existingFile])
       const { save, settleUpdates } = await start(mode, [existingFile])
       expect(output().globalStyle.navigationBarTitleText).toBe('initial')

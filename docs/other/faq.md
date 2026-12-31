@@ -68,10 +68,12 @@ UniPages({
 
 ```ts
 UniPages({
-  subPackages: [{
-    dir: '../../packages/login/src/pages',
-    root: 'packages/login/src/pages',
-  }],
+  subPackages: [
+    {
+      dir: '../../packages/login/src/pages',
+      root: 'packages/login/src/pages',
+    }
+  ],
 })
 ```
 

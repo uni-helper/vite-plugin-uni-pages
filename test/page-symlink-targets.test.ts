@@ -12,11 +12,20 @@ function fixture() {
   workspace.write('app/src/.keep', '')
   workspace.symlink('external/deep/pages', 'app/src/alias', 'dir')
   workspace.writeConfig({}, 'app/pages.config.json')
-  return { workspace, root: workspace.path('app'), target: workspace.path('external/deep/pages') }
+  return {
+    workspace,
+    root: workspace.path('app'),
+    target: workspace.path('external/deep/pages'),
+  }
 }
 
 async function start(workspace: TestFixture, options: UserOptions = {}) {
-  const ctx = workspace.context({ subPackages: ['src/alias'], outDir: '.', dts: false, ...options }, 'h5', 'app')
+  const ctx = workspace.context({
+    subPackages: ['src/alias'],
+    outDir: '.',
+    dts: false,
+    ...options,
+  }, 'h5', 'app')
   await ctx.updatePagesJSON()
   const updates = vi.spyOn(ctx, 'updatePagesJSON')
   const watch = await workspace.watch(ctx)
@@ -32,7 +41,9 @@ async function dispatch(updates: { mockClear: () => void }, watch: Awaited<Retur
 describe('符号链接目标恢复', () => {
   it('页面目标及其祖先不加入共享 watcher 的订阅', async () => {
     const { workspace, target } = fixture()
-    workspace.writePage(path.relative(workspace.root, path.join(target, 'index.vue')), { style: { navigationBarTitleText: '初始' } })
+    workspace.writePage(path.relative(workspace.root, path.join(target, 'index.vue')), {
+      style: { navigationBarTitleText: '初始' },
+    })
     const { watch } = await start(workspace)
 
     const added = watch.shared.add.mock.calls.flat(2).map((file: string) => normalizePath(file))
@@ -42,8 +53,15 @@ describe('符号链接目标恢复', () => {
 
   it('关闭页面合并时不注册页面目标监听', async () => {
     const { workspace, target } = fixture()
-    workspace.writePage(path.relative(workspace.root, path.join(target, 'index.vue')), { style: { navigationBarTitleText: '初始' } })
-    const ctx = workspace.context({ subPackages: ['src/alias'], outDir: '.', mergePages: false, dts: false }, 'h5', 'app')
+    workspace.writePage(path.relative(workspace.root, path.join(target, 'index.vue')), {
+      style: { navigationBarTitleText: '初始' },
+    })
+    const ctx = workspace.context({
+      subPackages: ['src/alias'],
+      outDir: '.',
+      mergePages: false,
+      dts: false,
+    }, 'h5', 'app')
     await ctx.updatePagesJSON()
     const watch = await workspace.watch(ctx)
 
@@ -55,7 +73,9 @@ describe('符号链接目标恢复', () => {
   it('扫描规则收窄时仍刷新既有目录关联，忽略已脱离的旧目标', async () => {
     const { workspace, target } = fixture()
     const oldFile = path.join(target, 'nested/index.vue')
-    workspace.writePage(path.relative(workspace.root, oldFile), { style: { navigationBarTitleText: '旧目标' } })
+    workspace.writePage(path.relative(workspace.root, oldFile), {
+      style: { navigationBarTitleText: '旧目标' },
+    })
     const { ctx, updates, watch } = await start(workspace)
     const replacement = workspace.path('replacement')
     workspace.write('replacement/.keep', '')
@@ -73,7 +93,9 @@ describe('符号链接目标恢复', () => {
   it('扫描目录改指空目录后，旧目标事件不再调度更新', async () => {
     const { workspace, target } = fixture()
     const oldFile = path.join(target, 'index.vue')
-    workspace.writePage(path.relative(workspace.root, oldFile), { style: { navigationBarTitleText: '旧目标' } })
+    workspace.writePage(path.relative(workspace.root, oldFile), {
+      style: { navigationBarTitleText: '旧目标' },
+    })
     const { ctx, updates, watch } = await start(workspace)
     const replacement = workspace.path('replacement')
     workspace.write('replacement/.keep', '')
@@ -90,32 +112,62 @@ describe('符号链接目标恢复', () => {
   it('无扩展名文件目标删除后，真实路径 add 恢复页面及后续修改', async () => {
     const { workspace, target } = fixture()
     const content = workspace.path('content')
-    workspace.writePage('content', { style: { navigationBarTitleText: '初始' } })
+    workspace.writePage('content', {
+      style: { navigationBarTitleText: '初始' },
+    })
     workspace.symlink(content, path.relative(workspace.root, path.join(target, 'index.nvue')), 'file')
     const { ctx, updates, watch } = await start(workspace)
-    expect(workspace.pagesJson(ctx).subPackages).toMatchObject([{ root: 'src/alias', pages: [{ path: 'index', style: { navigationBarTitleText: '初始' } }] }])
+    expect(workspace.pagesJson(ctx).subPackages).toMatchObject([
+      {
+        root: 'src/alias',
+        pages: [
+          {
+            path: 'index',
+            style: { navigationBarTitleText: '初始' },
+          },
+        ],
+      },
+    ])
 
     fs.unlinkSync(content)
     await dispatch(updates, watch, 'unlink', content)
     expect(updates).toHaveBeenCalledOnce()
     expect(workspace.pagesJson(ctx).subPackages ?? []).toEqual([])
 
-    workspace.writePage('content', { style: { navigationBarTitleText: '恢复' } })
+    workspace.writePage('content', {
+      style: { navigationBarTitleText: '恢复' },
+    })
     await dispatch(updates, watch, 'add', content)
     expect(updates).toHaveBeenCalledOnce()
-    expect(workspace.pagesJson(ctx).subPackages).toMatchObject([{ root: 'src/alias', pages: [{ path: 'index', style: { navigationBarTitleText: '恢复' } }] }])
+    expect(workspace.pagesJson(ctx).subPackages).toMatchObject([
+      {
+        root: 'src/alias',
+        pages: [
+          {
+            path: 'index',
+            style: { navigationBarTitleText: '恢复' },
+          },
+        ],
+      },
+    ])
 
-    workspace.writePage('content', { style: { navigationBarTitleText: '恢复后修改' } })
+    workspace.writePage('content', {
+      style: { navigationBarTitleText: '恢复后修改' },
+    })
     await dispatch(updates, watch, 'change', content)
     expect(workspace.pagesJson(ctx).subPackages?.[0].pages[0].style?.navigationBarTitleText).toBe('恢复后修改')
   })
 
   it('已知物理目录内新增的页面以有效别名写入产物', async () => {
     const { workspace, target } = fixture()
-    workspace.writePage(path.relative(workspace.root, path.join(target, 'index.vue')), { style: { navigationBarTitleText: '初始' } })
+    workspace.writePage(path.relative(workspace.root, path.join(target, 'index.vue')), {
+      style: { navigationBarTitleText: '初始' },
+    })
     const { ctx, updates, watch } = await start(workspace)
     const added = path.join(target, 'detail.vue')
-    workspace.writePage(path.relative(workspace.root, added), { style: { navigationBarTitleText: '新页面' } })
+    workspace.writePage(path.relative(workspace.root, added), {
+      style: { navigationBarTitleText: '新页面' },
+    })
 
     await dispatch(updates, watch, 'add', added)
 
@@ -133,8 +185,12 @@ describe('符号链接目标恢复', () => {
     const { workspace, root, target } = fixture()
     const file = path.join(target, 'profile.vue')
     const home = path.join(root, 'src/pages/index.vue')
-    workspace.writePage(path.relative(workspace.root, file), { style: { navigationBarTitleText: '初始' } })
-    workspace.writePage('app/src/pages/index.vue', { style: { navigationBarTitleText: '首页' } })
+    workspace.writePage(path.relative(workspace.root, file), {
+      style: { navigationBarTitleText: '初始' },
+    })
+    workspace.writePage('app/src/pages/index.vue', {
+      style: { navigationBarTitleText: '首页' },
+    })
     const { ctx, updates, watch } = await start(workspace)
     const initialWatcher = watch.page!
     watch.shared.add.mockClear()
@@ -149,7 +205,9 @@ describe('符号链接目标恢复', () => {
     expect(workspace.pagesJson(ctx).subPackages ?? []).toEqual([])
     expect(initialWatcher.close).toHaveBeenCalledOnce()
     const remainingWatcher = watch.page!
-    expect(remainingWatcher.add.mock.calls.flat(2)).toEqual([normalizePath(path.dirname(home))])
+    expect(remainingWatcher.add.mock.calls.flat(2)).toEqual([
+      normalizePath(path.dirname(home)),
+    ])
     remainingWatcher.emit('ready')
     await watch.settle()
     const ancestorPath = normalizePath(path.dirname(parent))
@@ -160,7 +218,9 @@ describe('符号链接目标恢复', () => {
     updates.mockClear()
     const scans = vi.fn()
     ctx.options.onBeforeScanPages = scans
-    workspace.writePage(path.relative(workspace.root, file), { style: { navigationBarTitleText: '目录恢复' } })
+    workspace.writePage(path.relative(workspace.root, file), {
+      style: { navigationBarTitleText: '目录恢复' },
+    })
     watch.emitEntrance(ancestorPath, 'change', 'rename', path.basename(parent))
     const restoredWatcher = watch.page!
     restoredWatcher.emit('ready')
@@ -174,14 +234,29 @@ describe('符号链接目标恢复', () => {
     expect(watch.page).toBe(restoredWatcher)
     expect(restoredWatcher).not.toBe(remainingWatcher)
     expect(remainingWatcher.close).toHaveBeenCalledOnce()
-    expect(restoredWatcher.add.mock.calls.flat(2).sort()).toEqual([normalizePath(path.dirname(home)), normalizePath(target)].sort())
+    expect(restoredWatcher.add.mock.calls.flat(2).sort()).toEqual([
+      normalizePath(path.dirname(home)),
+      normalizePath(target),
+    ].sort())
     expect(watch.state().recoveryPaths).not.toContain(ancestorPath)
     expect(watch.entrance(ancestorPath)?.listenerCount('change')).toBe(0)
     expect(watch.shared.add.mock.calls.flat(2).map((entry: string) => normalizePath(entry))).not.toContain(normalizePath(target))
-    expect(workspace.pagesJson(ctx).subPackages).toMatchObject([{ root: 'src/alias', pages: [{ path: 'profile', style: { navigationBarTitleText: '目录恢复' } }] }])
+    expect(workspace.pagesJson(ctx).subPackages).toMatchObject([
+      {
+        root: 'src/alias',
+        pages: [
+          {
+            path: 'profile',
+            style: { navigationBarTitleText: '目录恢复' },
+          },
+        ],
+      },
+    ])
 
     const readFile = vi.spyOn(fs.promises, 'readFile')
-    workspace.writePage(path.relative(workspace.root, file), { style: { navigationBarTitleText: '恢复后修改' } })
+    workspace.writePage(path.relative(workspace.root, file), {
+      style: { navigationBarTitleText: '恢复后修改' },
+    })
     await dispatch(updates, watch, 'change', file)
 
     const lexicalFile = normalizePath(path.join(root, 'src/alias/profile.vue'))

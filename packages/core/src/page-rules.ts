@@ -42,7 +42,9 @@ export function compilePageRules(root: string, patterns: readonly string[], excl
   const relative = (absolute: string): string => normalizePath(path.relative(absoluteRoot, absolute)) || '.'
   const matchOptions = { dot: true, posix: true }
   const compilePattern = (pattern: string): CompiledPathRule => {
-    const portable = process.platform === 'win32' ? pattern.replace(/\\(?![()[\]{}!+@])/g, '/') : pattern
+    const portable = process.platform === 'win32'
+      ? pattern.replace(/\\(?![()[\]{}!+@])/g, '/')
+      : pattern
     const absolute = path.isAbsolute(portable)
     // 绝对 glob 的通配符可出现在项目根所在段，不能先当成字面路径相对化
     let normalized = absolute
@@ -54,7 +56,9 @@ export function compilePageRules(root: string, patterns: readonly string[], excl
     return {
       pattern: normalized,
       absolute,
-      matches: (candidate: string): boolean => matches(absolute ? normalizePath(candidate) : relative(candidate)),
+      matches: (candidate: string): boolean => matches(absolute
+        ? normalizePath(candidate)
+        : relative(candidate)),
     }
   }
   const exclusions = exclude.filter(pattern => pattern !== '').map((pattern) => {
@@ -67,7 +71,9 @@ export function compilePageRules(root: string, patterns: readonly string[], excl
   const directories = directoryPatterns.map(compilePattern)
   const isExcluded = (absoluteRulePath: string, cache?: Map<string, boolean>): boolean => {
     let current = path.resolve(absoluteRulePath)
-    const visited: string[] | undefined = cache ? [] : undefined
+    const visited: string[] | undefined = cache
+      ? []
+      : undefined
     let excluded = false
     while (true) {
       const cached = cache?.get(current)
@@ -107,7 +113,12 @@ export function compilePageRules(root: string, patterns: readonly string[], excl
 
 /** 复用当前声明的编译结果，原地修改路径规则或排除项后重新编译 */
 export function getPageRules(options: ResolvedOptions): PageRules {
-  const patterns = [options.dir, ...options.subPackagePatterns.map(pattern => typeof pattern === 'string' ? pattern : pattern.dir)]
+  const patterns = [
+    options.dir,
+    ...options.subPackagePatterns.map(pattern => typeof pattern === 'string'
+      ? pattern
+      : pattern.dir),
+  ]
   const fingerprint = JSON.stringify([options.root, patterns, options.exclude])
   const cached = ruleCache.get(options)
   if (cached?.fingerprint === fingerprint)

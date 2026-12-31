@@ -132,14 +132,22 @@ export function VitePluginUniPages(userOptions: UserOptions = {}): UniPagesPlugi
         options: undefined,
         load: id => loadVirtualModule(state, id),
         closeWatcher: () => release(state),
-        closeBundle: () => state.watching ? undefined : release(state),
+        closeBundle: () => state.watching
+          ? undefined
+          : release(state),
       }
-      const plugins = Array.isArray(options.plugins) ? options.plugins : [options.plugins]
+      const plugins = Array.isArray(options.plugins)
+        ? options.plugins
+        : [options.plugins]
       // watcher 各轮共享此数组，原地替换使关闭前已排队的下一轮也保留归属
       plugins.forEach((candidate, index) => {
         // Vite 的 SSR 构建会复制插件并包装转换钩子，options 函数保留原身份
-        if (candidate && typeof candidate === 'object' && 'options' in candidate && candidate.options === plugin.options)
-          plugins[index] = { ...candidate, ...hooks }
+        if (candidate && typeof candidate === 'object' && 'options' in candidate && candidate.options === plugin.options) {
+          plugins[index] = {
+            ...candidate,
+            ...hooks,
+          }
+        }
       })
       return { ...options, plugins }
     },
@@ -165,7 +173,9 @@ export function VitePluginUniPages(userOptions: UserOptions = {}): UniPagesPlugi
       // 另一个块的宏照样能找到、照样删
       const macro = findDefinePageMacro(code, id, {
         onParseError: (block, error) => {
-          this.warn(`[vite-plugin-uni-pages] Failed to parse ${block} in ${id}, its definePage macro may stay in the output: ${error instanceof Error ? error?.message : error}`)
+          this.warn(`[vite-plugin-uni-pages] Failed to parse ${block} in ${id}, its definePage macro may stay in the output: ${error instanceof Error
+            ? error?.message
+            : error}`)
         },
       })
 
@@ -264,7 +274,9 @@ export function VitePluginUniPages(userOptions: UserOptions = {}): UniPagesPlugi
       context,
       prepared: source === 'prepare',
       ready: false,
-      command: source === 'prepare' ? undefined : source,
+      command: source === 'prepare'
+        ? undefined
+        : source,
       watching: false,
       // 先保存进行中的状态，再开始生成，重复调用共享一次初始化
       promise: Promise.resolve().then(async () => {
@@ -304,7 +316,14 @@ export function VitePluginUniPages(userOptions: UserOptions = {}): UniPagesPlugi
 
   /** 记录释放失败；关闭流程不因清理错误失败 */
   function reportReleaseFailure(state: Initialization, error: unknown): void {
-    state.context.logger?.error(`Failed to release the pages context: ${error instanceof Error ? error.message : error}`, { timestamp: true, error: error instanceof Error ? error : undefined })
+    state.context.logger?.error(`Failed to release the pages context: ${error instanceof Error
+      ? error.message
+      : error}`, {
+      timestamp: true,
+      error: error instanceof Error
+        ? error
+        : undefined,
+    })
   }
 
   /**

@@ -26,17 +26,25 @@ describe('filterPlatformSuffixPages', () => {
   })
 
   it('strips the current platform suffix from kept pages without mutating the input', () => {
-    const input = [{ path: 'pages/tabbar.h5', type: 'home' as const }]
+    const input = [
+      { path: 'pages/tabbar.h5', type: 'home' as const },
+    ]
     const result = filterPlatformSuffixPages(input, 'h5')
 
-    expect(result).toEqual([{ path: 'pages/tabbar', type: 'home' }])
+    expect(result).toEqual([
+      { path: 'pages/tabbar', type: 'home' },
+    ])
     // 入参不被修改：纯函数
     expect(input[0].path).toBe('pages/tabbar.h5')
   })
 
   it('keeps suffixed pages only when the whole path mentions the current platform', () => {
     // 后缀匹配按整条 path 判断：目录里提到当前平台也算命中（历史行为）
-    const result = filterPlatformSuffixPages([{ path: 'pages/h5/index.mp-weixin', type: 'page' as const }], 'h5')
-    expect(result).toEqual([{ path: 'pages/h5/index', type: 'page' }])
+    const result = filterPlatformSuffixPages([
+      { path: 'pages/h5/index.mp-weixin', type: 'page' as const },
+    ], 'h5')
+    expect(result).toEqual([
+      { path: 'pages/h5/index', type: 'page' },
+    ])
   })
 })

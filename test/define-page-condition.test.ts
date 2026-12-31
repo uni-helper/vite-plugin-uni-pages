@@ -33,8 +33,12 @@ const DSL = `definePage(({ define }) =>
 
 describe('conditional definition resolution', () => {
   it('deep-merges matching ifdef branches into the base', () => {
-    const cond = new DefineConditional({ style: { a: 1, keep: true } })
-      .ifdef('mp-weixin', { style: { b: 2 } })
+    const cond = new DefineConditional({
+      style: { a: 1, keep: true },
+    })
+      .ifdef('mp-weixin', {
+        style: { b: 2 },
+      })
 
     expect(resolveConditional(cond, 'mp-weixin')).toEqual({
       style: { a: 1, keep: true, b: 2 },
@@ -42,18 +46,32 @@ describe('conditional definition resolution', () => {
   })
 
   it('ignores ifdef branches that do not match the platform', () => {
-    const cond = new DefineConditional({ style: { a: 1 } })
-      .ifdef('mp-weixin', { style: { b: 2 } })
+    const cond = new DefineConditional({
+      style: { a: 1 },
+    })
+      .ifdef('mp-weixin', {
+        style: { b: 2 },
+      })
 
-    expect(resolveConditional(cond, 'h5')).toEqual({ style: { a: 1 } })
+    expect(resolveConditional(cond, 'h5')).toEqual({
+      style: { a: 1 },
+    })
   })
 
   it('applies ifndef branches on every platform except the listed ones', () => {
-    const cond = new DefineConditional({ style: { a: 1 } })
-      .ifndef('h5', { style: { b: 2 } })
+    const cond = new DefineConditional({
+      style: { a: 1 },
+    })
+      .ifndef('h5', {
+        style: { b: 2 },
+      })
 
-    expect(resolveConditional(cond, 'mp-weixin')).toEqual({ style: { a: 1, b: 2 } })
-    expect(resolveConditional(cond, 'h5')).toEqual({ style: { a: 1 } })
+    expect(resolveConditional(cond, 'mp-weixin')).toEqual({
+      style: { a: 1, b: 2 },
+    })
+    expect(resolveConditional(cond, 'h5')).toEqual({
+      style: { a: 1 },
+    })
   })
 
   it('accepts platform arrays for both branch kinds', () => {
@@ -98,22 +116,46 @@ describe('conditional definition resolution', () => {
 
   it('merges nested objects recursively but replaces arrays and primitives', () => {
     const cond = new DefineConditional({
-      style: { nested: { deep: { a: 1 } }, list: [1, 2], flag: false },
+      style: {
+        nested: {
+          deep: { a: 1 },
+        },
+        list: [1, 2],
+        flag: false,
+      },
     }).ifdef('mp-weixin', {
-      style: { nested: { deep: { b: 2 } }, list: [3], flag: true },
+      style: {
+        nested: {
+          deep: { b: 2 },
+        },
+        list: [3],
+        flag: true,
+      },
     })
 
     expect(resolveConditional(cond, 'mp-weixin')).toEqual({
-      style: { nested: { deep: { a: 1, b: 2 } }, list: [3], flag: true },
+      style: {
+        nested: {
+          deep: { a: 1, b: 2 },
+        },
+        list: [3],
+        flag: true,
+      },
     })
   })
 
   it('does not mutate the base object', () => {
-    const base = { style: { a: 1 } }
-    const cond = new DefineConditional(base).ifdef('mp-weixin', { style: { b: 2 } })
+    const base = {
+      style: { a: 1 },
+    }
+    const cond = new DefineConditional(base).ifdef('mp-weixin', {
+      style: { b: 2 },
+    })
 
     resolveConditional(cond, 'mp-weixin')
-    expect(base).toEqual({ style: { a: 1 } })
+    expect(base).toEqual({
+      style: { a: 1 },
+    })
   })
 
   it('isConditional only matches conditional definitions', () => {
@@ -149,10 +191,16 @@ describe('evaluateDefinePage: conditional DSL', () => {
 
   it('keeps plain object and function macros untouched (regression)', async () => {
     const objectForm = await evaluateDefinePage(sfc('definePage({ style: { navigationBarTitleText: \'obj\' } });'), virtualFile('dsl-obj.vue'), 'mp-weixin')
-    expect(objectForm).toEqual({ type: 'page', style: { navigationBarTitleText: 'obj' } })
+    expect(objectForm).toEqual({
+      type: 'page',
+      style: { navigationBarTitleText: 'obj' },
+    })
 
     const fnForm = await evaluateDefinePage(sfc('definePage(() => ({ style: { navigationBarTitleText: \'fn\' } }));'), virtualFile('dsl-fn.vue'), 'mp-weixin')
-    expect(fnForm).toEqual({ type: 'page', style: { navigationBarTitleText: 'fn' } })
+    expect(fnForm).toEqual({
+      type: 'page',
+      style: { navigationBarTitleText: 'fn' },
+    })
   })
 })
 

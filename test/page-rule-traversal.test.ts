@@ -9,7 +9,9 @@ describe('单轮遍历的页面排除查询', () => {
   it('共用祖先只匹配一次，新遍历独立计算', () => {
     const exclude = ['**/node_modules/**', '**/.git/**', '**/dist/**']
     const rules = compilePageRules(root, ['src/pages'], exclude)
-    const paths = [source('src/pages')]
+    const paths = [
+      source('src/pages'),
+    ]
     for (let index = 0; index < 40; index++) {
       paths.push(source(`src/pages/section-${index}`))
       paths.push(source(`src/pages/section-${index}/assets`))
@@ -51,7 +53,9 @@ describe('单轮遍历的页面排除查询', () => {
     [],
     ['src/pages/private'],
     ['src/pages/private/**'],
-    [source('src/pages/private')],
+    [
+      source('src/pages/private'),
+    ],
     ['src/pages/@(private|secret)/**'],
     ['../outside'],
     ['**/.hidden/**'],
@@ -70,7 +74,11 @@ describe('单轮遍历的页面排除查询', () => {
       '../outside/pages/index.vue',
       '../outside-other/index.vue',
     ].map(source)
-    for (const ordered of [paths, paths.toReversed(), paths]) {
+    for (const ordered of [
+      paths,
+      paths.toReversed(),
+      paths,
+    ]) {
       for (const file of ordered)
         expect(isExcluded(file)).toBe(rules.isExcluded(file))
     }

@@ -117,21 +117,36 @@ afterEach(async () => {
     await close()
   vi.restoreAllMocks()
   vi.unstubAllEnvs()
-  for (const root of roots.splice(0))
-    fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
+  for (const root of roots.splice(0)) {
+    fs.rmSync(root, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 50,
+    })
+  }
 })
 
 const options: UserOptions = {
   outDir: '.',
   dts: false,
   dir: 'main/*/pages',
-  subPackages: [{ dir: 'nested/deep/packages/*/pages', root: dir => path.posix.dirname(dir) }],
+  subPackages: [
+    {
+      dir: 'nested/deep/packages/*/pages',
+      root: dir => path.posix.dirname(dir),
+    },
+  ],
 }
 
 async function start(root: string, mode: 'serve' | 'build', overrides: UserOptions = {}) {
   vi.stubEnv('VITE_ROOT_DIR', root)
   vi.stubEnv('UNI_PLATFORM', 'h5')
-  fs.writeFileSync(path.join(root, 'pages.config.json'), JSON.stringify({ pages: [{ path: 'home', type: 'home' }] }))
+  fs.writeFileSync(path.join(root, 'pages.config.json'), JSON.stringify({
+    pages: [
+      { path: 'home', type: 'home' },
+    ],
+  }))
   let scans = 0
   const updates = vi.spyOn(PageContext.prototype, 'updatePagesJSON')
   let observedWatcher: FSWatcher | undefined
@@ -196,7 +211,14 @@ async function start(root: string, mode: 'serve' | 'build', overrides: UserOptio
     },
   })
   if (mode === 'serve') {
-    const server = await createServer({ root, configFile: false, appType: 'custom', logLevel: 'silent', plugins: [plugin], server: { middlewareMode: true } })
+    const server = await createServer({
+      root,
+      configFile: false,
+      appType: 'custom',
+      logLevel: 'silent',
+      plugins: [plugin],
+      server: { middlewareMode: true },
+    })
     const close = () => server.close()
     closers.push(close)
     await vi.waitFor(() => expect(scans).toBeGreaterThanOrEqual(2), { timeout: 10000 })
@@ -204,7 +226,15 @@ async function start(root: string, mode: 'serve' | 'build', overrides: UserOptio
     await waitForWatchDirectories(context!)
     await settle()
     setupSpy.mockRestore()
-    return { close, watcher: observedWatcher!, contentWatcher, readyContent, readyEntrances, events, settle }
+    return {
+      close,
+      watcher: observedWatcher!,
+      contentWatcher,
+      readyContent,
+      readyEntrances,
+      events,
+      settle,
+    }
   }
   fs.writeFileSync(path.join(root, 'entry.js'), 'export const example = 1')
   const watcher = await build({
@@ -212,7 +242,15 @@ async function start(root: string, mode: 'serve' | 'build', overrides: UserOptio
     configFile: false,
     logLevel: 'silent',
     plugins: [plugin],
-    build: { watch: {}, outDir: 'dist', lib: { entry: path.join(root, 'entry.js'), formats: ['es'], fileName: 'entry' } },
+    build: {
+      watch: {},
+      outDir: 'dist',
+      lib: {
+        entry: path.join(root, 'entry.js'),
+        formats: ['es'],
+        fileName: 'entry',
+      },
+    },
   })
   if (Array.isArray(watcher) || !('close' in watcher))
     throw new Error('Expected a Rollup watcher')
@@ -224,7 +262,15 @@ async function start(root: string, mode: 'serve' | 'build', overrides: UserOptio
   await waitForWatchDirectories(context!)
   await settle()
   setupSpy.mockRestore()
-  return { close, watcher: observedWatcher!, contentWatcher, readyContent, readyEntrances, events, settle }
+  return {
+    close,
+    watcher: observedWatcher!,
+    contentWatcher,
+    readyContent,
+    readyEntrances,
+    events,
+    settle,
+  }
 }
 
 describe.each(['serve', 'build'] as const)('%s 真实目录监听', (mode) => {
@@ -313,9 +359,14 @@ describe.each(['serve', 'build'] as const)('%s 真实目录监听', (mode) => {
     fs.mkdirSync(root)
     const unrelated = path.join(workspace, 'other-project')
     page(unrelated, 'src/index.vue')
-    const { watcher, contentWatcher, settle } = await start(root, mode, { subPackages: ['../external/deep/*/pages'] })
+    const { watcher, contentWatcher, settle } = await start(root, mode, {
+      subPackages: ['../external/deep/*/pages'],
+    })
     const expectScope = (): void => {
-      for (const observed of [watcher, contentWatcher()].filter((value): value is FSWatcher => !!value))
+      for (const observed of [
+        watcher,
+        contentWatcher(),
+      ].filter((value): value is FSWatcher => !!value))
         expect(Object.keys(observed.getWatched()).map(normalizePath).filter(directory => directory === normalizePath(unrelated) || directory.startsWith(`${normalizePath(unrelated)}/`)), '多级入口发现不应递归监听无关项目').toEqual([])
     }
     expectScope()
@@ -330,7 +381,11 @@ describe.each(['serve', 'build'] as const)('%s 真实目录监听', (mode) => {
 describe('目录监听边界', () => {
   it('页面目录和排除项使用目录边界，不接受相邻前缀', () => {
     const root = fixture()
-    const ctx = new PageContext({ dir: 'src/pages', subPackages: ['src/packages/*/pages'], exclude: ['**/hidden/**', '**/__*__/**'] }, root)
+    const ctx = new PageContext({
+      dir: 'src/pages',
+      subPackages: ['src/packages/*/pages'],
+      exclude: ['**/hidden/**', '**/__*__/**'],
+    }, root)
     expect(isPageFileInDirectories(path.join(root, 'src/pages-sub/a.vue'), ctx.options)).toBe(false)
     expect(isPageFileInDirectories(path.join(root, 'src/packages/account/pages/a.vue'), ctx.options)).toBe(true)
     expect(isPageFileInDirectories(path.join(root, 'src/packages/hidden/pages/a.vue'), ctx.options)).toBe(false)
@@ -343,7 +398,10 @@ describe('目录监听边界', () => {
     const root = fixture()
     const app = path.join(root, 'app')
     fs.mkdirSync(app)
-    const ctx = new PageContext({ dir: 'pages', subPackages: ['../external/deep/*/pages'] }, app)
+    const ctx = new PageContext({
+      dir: 'pages',
+      subPackages: ['../external/deep/*/pages'],
+    }, app)
     expect(isPageFileInDirectories(path.join(root, 'external/deep/account/pages/a.vue'), ctx.options)).toBe(true)
   })
 
@@ -386,14 +444,16 @@ describe('目录监听边界', () => {
       appType: 'custom',
       logLevel: 'silent',
       server: { middlewareMode: true },
-      plugins: [{
-        name: 'observe-watcher-ready',
-        configureServer(server) {
-          server.watcher.on('ready', () => {
-            ready = true
-          })
+      plugins: [
+        {
+          name: 'observe-watcher-ready',
+          configureServer(server) {
+            server.watcher.on('ready', () => {
+              ready = true
+            })
+          },
         },
-      }],
+      ],
     })
     closers.push(() => server.close())
     ctx.setupViteServer(server)

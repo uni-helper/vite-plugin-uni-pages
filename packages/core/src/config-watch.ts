@@ -34,19 +34,29 @@ function isWithin(directory: string, file: string): boolean {
 
 /** 把一次加载的输入归一化为可注册、可匹配的监听计划 */
 export function buildConfigWatchPlan(input: ConfigWatchPlanInput): ConfigWatchPlan {
-  const files = [...new Set(
-    [...input.sourcePaths, ...input.dependencyPaths, ...(input.recoveryCandidates ?? [])]
-      .map(file => normalizeConfigPath(file, input.root))
-      .filter(file => !isConfigLoaderArtifact(file, input.artifactDirectory)),
-  )]
-  const directories = [...new Set(
-    (input.recoveryDirectories ?? []).map(dir => normalizeConfigPath(dir, input.root)),
-  )]
-  const paths = [...new Set([
-    ...files,
-    ...files.map(configWatchDirectory),
-    ...directories.map(dir => configWatchDirectory(path.join(dir, '_'))),
-  ])]
+  const files = [
+    ...new Set(
+      [
+        ...input.sourcePaths,
+        ...input.dependencyPaths,
+        ...(input.recoveryCandidates ?? []),
+      ]
+        .map(file => normalizeConfigPath(file, input.root))
+        .filter(file => !isConfigLoaderArtifact(file, input.artifactDirectory)),
+    ),
+  ]
+  const directories = [
+    ...new Set(
+      (input.recoveryDirectories ?? []).map(dir => normalizeConfigPath(dir, input.root)),
+    ),
+  ]
+  const paths = [
+    ...new Set([
+      ...files,
+      ...files.map(configWatchDirectory),
+      ...directories.map(dir => configWatchDirectory(path.join(dir, '_'))),
+    ]),
+  ]
 
   return { files, directories, paths }
 }
@@ -90,7 +100,9 @@ export class ConfigWatchIndex {
       return
 
     const known = this.files.has(eventPath)
-    const absolute = known ? eventPath : normalizeConfigPath(filepath, this.root)
+    const absolute = known
+      ? eventPath
+      : normalizeConfigPath(filepath, this.root)
     if (excluded.includes(absolute) || isConfigLoaderArtifact(absolute, this.artifactDirectory))
       return
 

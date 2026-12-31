@@ -85,7 +85,9 @@ export class SourceIgnoreIndex {
       return true
     }
     const parent = normalizePath(path.dirname(file))
-    const inherited = parent === file ? false : this.matches(parent)
+    const inherited = parent === file
+      ? false
+      : this.matches(parent)
     this.verdicts.set(file, inherited)
     return inherited
   }
@@ -133,18 +135,24 @@ export class PageSourceWatch {
     if (this.started)
       return
     const polling = process.env.CHOKIDAR_USEPOLLING?.toLowerCase()
-    this.usePolling = polling === undefined ? !!options.usePolling : !!polling && polling !== 'false' && polling !== '0'
+    this.usePolling = polling === undefined
+      ? !!options.usePolling
+      : !!polling && polling !== 'false' && polling !== '0'
     const interval = process.env.CHOKIDAR_INTERVAL
       ? Number.parseInt(process.env.CHOKIDAR_INTERVAL, 10)
       : options.interval ?? 100
-    this.interval = Number.isFinite(interval) && interval > 0 ? interval : 100
+    this.interval = Number.isFinite(interval) && interval > 0
+      ? interval
+      : 100
     this.awaitWriteFinish = options.awaitWriteFinish
     this.atomic = options.atomic
     // 与 chokidar 一致：没有 watcher cwd 时，相对 ignored 规则按 process.cwd() 解析
     this.ignored = ignored === undefined || (Array.isArray(ignored) && ignored.length === 0)
       ? undefined
       : createPageWatchFilter(ignored, this.options.root, options.cwd ?? process.cwd())
-    this.sourceIgnored = this.ignored ? new SourceIgnoreIndex(this.ignored) : undefined
+    this.sourceIgnored = this.ignored
+      ? new SourceIgnoreIndex(this.ignored)
+      : undefined
     this.started = true
     try {
       this.refresh(plan ?? createScanPlan(this.options))
@@ -297,14 +305,19 @@ export class PageSourceWatch {
     if (!this.options.mergePages)
       return false
     const absolute = normalizePath(path.resolve(this.options.root, directory))
-    if (!this.ignoresSource(absolute) && (getPageRules(this.options).matchesDirectory(absolute) || [...this.directories.keys()].some(source => contains(absolute, source))))
+    if (!this.ignoresSource(absolute) && (getPageRules(this.options).matchesDirectory(absolute) || [
+      ...this.directories.keys(),
+    ].some(source => contains(absolute, source)))) {
       return true
-    return [...this.directories, ...this.files].some(([source, { target }]) =>
+    }
+    return [
+      ...this.directories,
+      ...this.files,
+    ].some(([source, { target }]) =>
       contains(absolute, target)
       && (isPageDirectoryEvent(source, this.options) || isPageFileInDirectories(source, this.options))
       && !this.ignoresSource(source)
-      && resolveWatchTarget(source).target === target,
-    )
+      && resolveWatchTarget(source).target === target)
   }
 
   async close(): Promise<void> {
@@ -318,15 +331,23 @@ export class PageSourceWatch {
     this.warnedSourceLimit = false
     const watcher = this.watcher
     this.watcher = undefined
-    await Promise.all([watcher?.close(), ...this.closing])
+    await Promise.all([
+      watcher?.close(),
+      ...this.closing,
+    ])
   }
 
   private reconcile(): void {
-    const directories = [...this.directories.values()].filter(source => source.exists)
+    const directories = [
+      ...this.directories.values(),
+    ].filter(source => source.exists)
     const covered = (target: string): boolean => directories.some(directory => directory.target !== target && contains(directory.target, target))
     const wanted = new Set<string>()
     // 所有来源共同决定物理订阅；目录覆盖的文件目标不再重复注册
-    for (const target of [...directories, ...this.files.values()].filter(source => source.exists)) {
+    for (const target of [
+      ...directories,
+      ...this.files.values(),
+    ].filter(source => source.exists)) {
       if (!covered(target.target))
         wanted.add(target.target)
     }
@@ -383,8 +404,19 @@ export class PageSourceWatch {
 
   private sourceSignature(): string {
     // 文件原子替换只改变内容；目录身份变化则需要重新建立子树订阅
-    return JSON.stringify([...this.directories, ...this.files]
-      .map(([source, { target, exists, kind, identity }]) => [source, target, exists, kind, kind === 'directory' ? identity : null])
+    return JSON.stringify([
+      ...this.directories,
+      ...this.files,
+    ]
+      .map(([source, { target, exists, kind, identity }]) => [
+        source,
+        target,
+        exists,
+        kind,
+        kind === 'directory'
+          ? identity
+          : null,
+      ])
       .sort(([a], [b]) => String(a).localeCompare(String(b))))
   }
 
@@ -414,7 +446,10 @@ export class PageSourceWatch {
       }
       observe(directory, path.basename(child))
     }
-    for (const [source, resolved] of [...this.directories, ...this.files]) {
+    for (const [source, resolved] of [
+      ...this.directories,
+      ...this.files,
+    ]) {
       entrance(source)
       entrance(resolved.target)
       for (const link of resolved.links)
@@ -439,7 +474,13 @@ export class PageSourceWatch {
           const prefix = parts.slice(0, length).join('/') || '/'
           if (!picomatch.scan(prefix).isGlob)
             continue
-          const directories = globSync(prefix, { cwd: this.options.root, onlyDirectories: true, expandDirectories: false, dot: true, ignore: rules.traversalIgnores })
+          const directories = globSync(prefix, {
+            cwd: this.options.root,
+            onlyDirectories: true,
+            expandDirectories: false,
+            dot: true,
+            ignore: rules.traversalIgnores,
+          })
           for (const directory of directories) {
             const absolute = normalizePath(path.resolve(this.options.root, directory))
             if (!rules.isExcluded(absolute) && !this.ignoresSource(absolute)) {

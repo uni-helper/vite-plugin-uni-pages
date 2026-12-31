@@ -31,7 +31,11 @@ describe('generate routes', () => {
   })
 
   it('vue - pages snapshot', async () => {
-    const ctx = await createPages({ dir: 'playground/src/pages', homePage: 'pages/index', subPackages: ['playground/src/pages/pages-internal-sub'] }, { platform: 'web' })
+    const ctx = await createPages({
+      dir: 'playground/src/pages',
+      homePage: 'pages/index',
+      subPackages: ['playground/src/pages/pages-internal-sub'],
+    }, { platform: 'web' })
 
     const routes = ctx.resolveRoutes()
 
@@ -220,7 +224,11 @@ describe('generate routes', () => {
   })
 
   it('vue - not merge pages snapshot', async () => {
-    const ctx = new PageContext({ dir: 'playground/src/pages', mergePages: false, subPackages: ['playground/src/pages/pages-internal-sub'] }, process.cwd(), 'web')
+    const ctx = new PageContext({
+      dir: 'playground/src/pages',
+      mergePages: false,
+      subPackages: ['playground/src/pages/pages-internal-sub'],
+    }, process.cwd(), 'web')
     ctx.pagesGlobConfig = pagesGlobConfig
     await ctx.scanAndMerge()
     const routes = ctx.resolveRoutes()

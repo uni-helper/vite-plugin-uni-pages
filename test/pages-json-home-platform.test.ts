@@ -107,8 +107,17 @@ describe('home page status across concurrent platform runs', () => {
     // 到文件并重新扫描。mp-weixin 先对陈旧文件合并……
     const afterWeixin = mergePagesJson(converged, {
       pages: [
-        { path: 'pages/test', type: 'home', style: { navigationBarTitleText: 'test page' }, middlewares: ['auth'] },
-        { path: 'pages/index', type: 'page', middlewares: ['auth', 'test'] },
+        {
+          path: 'pages/test',
+          type: 'home',
+          style: { navigationBarTitleText: 'test page' },
+          middlewares: ['auth'],
+        },
+        {
+          path: 'pages/index',
+          type: 'page',
+          middlewares: ['auth', 'test'],
+        },
       ],
       subPackages: [],
       homePath: 'pages/test',
@@ -127,8 +136,17 @@ describe('home page status across concurrent platform runs', () => {
     // ……随后 h5 把同一份新扫描合并到该中间状态上。
     const final = mergePagesJson(afterWeixin, {
       pages: [
-        { path: 'pages/test', type: 'home', style: { navigationBarTitleText: 'test page' }, middlewares: ['auth'] },
-        { path: 'pages/index', type: 'page', middlewares: ['auth', 'test'] },
+        {
+          path: 'pages/test',
+          type: 'home',
+          style: { navigationBarTitleText: 'test page' },
+          middlewares: ['auth'],
+        },
+        {
+          path: 'pages/index',
+          type: 'page',
+          middlewares: ['auth', 'test'],
+        },
       ],
       subPackages: [],
       homePath: 'pages/test',
@@ -159,8 +177,17 @@ describe('home page status across concurrent platform runs', () => {
     // h5 先启动并写入自己的视图：index 在那里是首页。
     const afterH5 = mergePagesJson('', {
       pages: [
-        { path: 'pages/index', type: 'home', middlewares: ['auth', 'test'] },
-        { path: 'pages/test', type: 'page', style: { navigationBarTitleText: 'test page' }, middlewares: ['auth'] },
+        {
+          path: 'pages/index',
+          type: 'home',
+          middlewares: ['auth', 'test'],
+        },
+        {
+          path: 'pages/test',
+          type: 'page',
+          style: { navigationBarTitleText: 'test page' },
+          middlewares: ['auth'],
+        },
       ],
       subPackages: [],
       homePath: 'pages/index',
@@ -169,8 +196,17 @@ describe('home page status across concurrent platform runs', () => {
     // mp-weixin 合并自己的视图，那里 test 才是首页。
     const final = mergePagesJson(afterH5, {
       pages: [
-        { path: 'pages/test', type: 'home', style: { navigationBarTitleText: 'test page' }, middlewares: ['auth'] },
-        { path: 'pages/index', type: 'page', middlewares: ['auth', 'test'] },
+        {
+          path: 'pages/test',
+          type: 'home',
+          style: { navigationBarTitleText: 'test page' },
+          middlewares: ['auth'],
+        },
+        {
+          path: 'pages/index',
+          type: 'page',
+          middlewares: ['auth', 'test'],
+        },
       ],
       subPackages: [],
       homePath: 'pages/test',
@@ -200,8 +236,17 @@ describe('home page status across concurrent platform runs', () => {
     // 结果稳定：再次 mp-weixin 运行不会有任何变化
     const rerun = mergePagesJson(final, {
       pages: [
-        { path: 'pages/test', type: 'home', style: { navigationBarTitleText: 'test page' }, middlewares: ['auth'] },
-        { path: 'pages/index', type: 'page', middlewares: ['auth', 'test'] },
+        {
+          path: 'pages/test',
+          type: 'home',
+          style: { navigationBarTitleText: 'test page' },
+          middlewares: ['auth'],
+        },
+        {
+          path: 'pages/index',
+          type: 'page',
+          middlewares: ['auth', 'test'],
+        },
       ],
       subPackages: [],
       homePath: 'pages/test',
@@ -215,8 +260,17 @@ describe('home page status across concurrent platform runs', () => {
     // 位置。
     const afterWeixin = mergePagesJson('', {
       pages: [
-        { path: 'pages/test', type: 'home', style: { navigationBarTitleText: 'test page' }, middlewares: ['auth'] },
-        { path: 'pages/index', type: 'page', middlewares: ['auth', 'test'] },
+        {
+          path: 'pages/test',
+          type: 'home',
+          style: { navigationBarTitleText: 'test page' },
+          middlewares: ['auth'],
+        },
+        {
+          path: 'pages/index',
+          type: 'page',
+          middlewares: ['auth', 'test'],
+        },
       ],
       subPackages: [],
       homePath: 'pages/test',
@@ -224,8 +278,17 @@ describe('home page status across concurrent platform runs', () => {
 
     const final = mergePagesJson(afterWeixin, {
       pages: [
-        { path: 'pages/index', type: 'home', middlewares: ['auth', 'test'] },
-        { path: 'pages/test', type: 'page', style: { navigationBarTitleText: 'test page' }, middlewares: ['auth'] },
+        {
+          path: 'pages/index',
+          type: 'home',
+          middlewares: ['auth', 'test'],
+        },
+        {
+          path: 'pages/test',
+          type: 'page',
+          style: { navigationBarTitleText: 'test page' },
+          middlewares: ['auth'],
+        },
       ],
       subPackages: [],
       homePath: 'pages/index',
@@ -243,8 +306,17 @@ describe('home page status across concurrent platform runs', () => {
     // 再来一次 h5 运行依然稳定
     const rerun = mergePagesJson(final, {
       pages: [
-        { path: 'pages/index', type: 'home', middlewares: ['auth', 'test'] },
-        { path: 'pages/test', type: 'page', style: { navigationBarTitleText: 'test page' }, middlewares: ['auth'] },
+        {
+          path: 'pages/index',
+          type: 'home',
+          middlewares: ['auth', 'test'],
+        },
+        {
+          path: 'pages/test',
+          type: 'page',
+          style: { navigationBarTitleText: 'test page' },
+          middlewares: ['auth'],
+        },
       ],
       subPackages: [],
       homePath: 'pages/index',
@@ -259,8 +331,17 @@ describe('home page status across concurrent platform runs', () => {
     // alipay 自己的首页已经在下标 0。
     const alipayPages = {
       pages: [
-        { path: 'pages/index', type: 'home' as const, middlewares: ['auth', 'test'] },
-        { path: 'pages/test', type: 'page' as const, style: { navigationBarTitleText: 'test page' }, middlewares: ['auth'] },
+        {
+          path: 'pages/index',
+          type: 'home' as const,
+          middlewares: ['auth', 'test'],
+        },
+        {
+          path: 'pages/test',
+          type: 'page' as const,
+          style: { navigationBarTitleText: 'test page' },
+          middlewares: ['auth'],
+        },
       ],
       subPackages: [],
       homePath: 'pages/index',
@@ -268,8 +349,17 @@ describe('home page status across concurrent platform runs', () => {
     const afterH5 = mergePagesJson('', alipayPages, { platform: 'h5' })
     const afterWeixin = mergePagesJson(afterH5, {
       pages: [
-        { path: 'pages/test', type: 'home', style: { navigationBarTitleText: 'test page' }, middlewares: ['auth'] },
-        { path: 'pages/index', type: 'page', middlewares: ['auth', 'test'] },
+        {
+          path: 'pages/test',
+          type: 'home',
+          style: { navigationBarTitleText: 'test page' },
+          middlewares: ['auth'],
+        },
+        {
+          path: 'pages/index',
+          type: 'page',
+          middlewares: ['auth', 'test'],
+        },
       ],
       subPackages: [],
       homePath: 'pages/test',
@@ -302,8 +392,17 @@ describe('home page status across concurrent platform runs', () => {
     // ……再跑一次 weixin 也稳定：稳定不能只属于最后写入的平台
     const rerunWeixin = mergePagesJson(afterAlipay, {
       pages: [
-        { path: 'pages/test', type: 'home', style: { navigationBarTitleText: 'test page' }, middlewares: ['auth'] },
-        { path: 'pages/index', type: 'page', middlewares: ['auth', 'test'] },
+        {
+          path: 'pages/test',
+          type: 'home',
+          style: { navigationBarTitleText: 'test page' },
+          middlewares: ['auth'],
+        },
+        {
+          path: 'pages/index',
+          type: 'page',
+          middlewares: ['auth', 'test'],
+        },
       ],
       subPackages: [],
       homePath: 'pages/test',
@@ -354,7 +453,11 @@ describe('home page status across concurrent platform runs', () => {
     const scan = {
       pages: [
         { path: 'pages/a', type: 'page' as const },
-        { path: 'pages/index', type: 'home' as const, style: { navigationBarTitleText: 'wx' } },
+        {
+          path: 'pages/index',
+          type: 'home' as const,
+          style: { navigationBarTitleText: 'wx' },
+        },
       ],
       subPackages: [],
       homePath: 'pages/index',

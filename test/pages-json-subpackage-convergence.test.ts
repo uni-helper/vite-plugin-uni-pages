@@ -188,7 +188,12 @@ describe('pages.json converges stale plugin-generated sub-packages', () => {
 
   const run = async (): Promise<string> => {
     const ctx = new PageContext(
-      { dir: 'src/pages', outDir: 'src', homePage: 'pages/index', dts: false },
+      {
+        dir: 'src/pages',
+        outDir: 'src',
+        homePage: 'pages/index',
+        dts: false,
+      },
       tmpDir,
       'mp-weixin',
     )
@@ -290,7 +295,9 @@ describe('pipeline: skipped sub-package pages converge per platform', () => {
   }
 
   const subRoots = (parsed: CommentObject): unknown[] =>
-    Array.isArray(parsed.subPackages) ? parsed.subPackages : []
+    Array.isArray(parsed.subPackages)
+      ? parsed.subPackages
+      : []
 
   it('writes the sub-package on platforms where the page exists', async () => {
     const parsed = await run('mp-alipay')
@@ -483,14 +490,21 @@ describe('pipeline: sub-package plugins follow the config', () => {
 
   it('removes plugins from generated packages once the config drops them', async () => {
     // 第一次运行：配置带 plugins，随生成的子包写进 pages.json
-    writeConfig([{ root: 'pkg', plugins: ['test-plugin'] }])
+    writeConfig([
+      {
+        root: 'pkg',
+        plugins: ['test-plugin'],
+      },
+    ])
     let content = await run()
     expect(content).toContain('"test-plugin"')
     expect(content).toContain('"p1"')
 
     // 配置删掉 plugins 再跑：子包还在（页面还在扫描结果里），但
     // plugins 不能残留
-    writeConfig([{ root: 'pkg' }])
+    writeConfig([
+      { root: 'pkg' },
+    ])
     content = await run()
     expect(content).toContain('"pkg"')
     expect(content).toContain('"p1"')

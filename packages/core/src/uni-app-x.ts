@@ -18,10 +18,14 @@ export function isUniAppXVapor(): boolean {
 
 /** 返回主包页面目录的默认值。uni-app-x 项目使用 `pages`，其他项目使用 `src/pages`。 */
 export function defaultPageDir(): string {
-  return isUniAppXProject() ? 'pages' : 'src/pages'
+  return isUniAppXProject()
+    ? 'pages'
+    : 'src/pages'
 }
 
 /** 返回输出目录的默认值。uni-app-x 项目使用 `.`，其他项目使用 `src`。 */
 export function defaultOutDir(): string {
-  return isUniAppXProject() ? '.' : 'src'
+  return isUniAppXProject()
+    ? '.'
+    : 'src'
 }

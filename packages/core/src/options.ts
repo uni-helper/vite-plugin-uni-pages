@@ -47,13 +47,25 @@ export function resolveOptions(userOptions: UserOptions, viteRoot: string = proc
 
   const resolvedSubPackages = resolveSubPackageDirs(subPackages, root, outDir, exclude)
 
-  const resolvedHomePage = typeof homePage === 'string' ? [homePage] : homePage
-  const resolvedConfigSource = typeof configSource === 'string' ? [{ files: configSource } as LoadConfigSource<PagesConfig>] : configSource
-  const resolvedDts = !dts ? false : typeof dts === 'string' ? resolve(root, dts) : resolve(root, 'uni-pages.d.ts')
+  const resolvedHomePage = typeof homePage === 'string'
+    ? [homePage]
+    : homePage
+  const resolvedConfigSource = typeof configSource === 'string'
+    ? [
+        { files: configSource } as LoadConfigSource<PagesConfig>,
+      ]
+    : configSource
+  const resolvedDts = !dts
+    ? false
+    : typeof dts === 'string'
+      ? resolve(root, dts)
+      : resolve(root, 'uni-pages.d.ts')
 
   const resolvedOptions: ResolvedOptions = {
     dts: resolvedDts,
-    configSource: Array.isArray(resolvedConfigSource) ? resolvedConfigSource : [resolvedConfigSource],
+    configSource: Array.isArray(resolvedConfigSource)
+      ? resolvedConfigSource
+      : [resolvedConfigSource],
     homePage: resolvedHomePage,
     mergePages,
     dir,

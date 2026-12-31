@@ -46,7 +46,9 @@ async function fixture() {
     root,
     configFile: false,
     logLevel: 'silent',
-    plugins: [UniPages({ dts, onAfterWriteFile })],
+    plugins: [
+      UniPages({ dts, onAfterWriteFile }),
+    ],
     server: { middlewareMode: true, watch: null, hmr: false },
   })
   const before = await server.ssrLoadModule('virtual:uni-pages')
@@ -67,7 +69,14 @@ async function fixture() {
     fs.unlinkSync(dts)
     fs.mkdirSync(dts)
   }
-  return { dts, onAfterWriteFile, invalidate, send, change, failDeclaration }
+  return {
+    dts,
+    onAfterWriteFile,
+    invalidate,
+    send,
+    change,
+    failDeclaration,
+  }
 }
 
 describe('声明生成失败后的页面更新通知', () => {
@@ -75,7 +84,10 @@ describe('声明生成失败后的页面更新通知', () => {
     const { dts, onAfterWriteFile, invalidate, send, change, failDeclaration } = await fixture()
     failDeclaration()
     const result = await change('after')
-    expect(result).toMatchObject({ status: 'rejected', reason: { code: 'EISDIR' } })
+    expect(result).toMatchObject({
+      status: 'rejected',
+      reason: { code: 'EISDIR' },
+    })
     const output = parse(fs.readFileSync(path.join(root, 'src/pages.json'), 'utf8')) as any
     expect(output.pages[0].style.navigationBarTitleText).toBe('after')
     expect(onAfterWriteFile).toHaveBeenCalledOnce()
@@ -106,7 +118,10 @@ describe('声明生成失败后的页面更新通知', () => {
   it('页面内容未变化时，声明失败不产生写入回调或更新通知', async () => {
     const { onAfterWriteFile, invalidate, send, change, failDeclaration } = await fixture()
     failDeclaration()
-    expect(await change('before')).toMatchObject({ status: 'rejected', reason: { code: 'EISDIR' } })
+    expect(await change('before')).toMatchObject({
+      status: 'rejected',
+      reason: { code: 'EISDIR' },
+    })
     expect(onAfterWriteFile).not.toHaveBeenCalled()
     expect(invalidate).not.toHaveBeenCalled()
     expect(send).not.toHaveBeenCalled()

@@ -44,12 +44,24 @@ describe('pages.prepare()', () => {
     fs.mkdirSync(path.join(root, 'src/account'), { recursive: true })
     fs.writeFileSync(path.join(root, 'src/account/profile.vue'), '<template><view>账户</view></template>')
     const onBeforeLoadUserConfig = vi.fn()
-    const pages = UniPages({ subPackages: ['src/account'], onBeforeLoadUserConfig })
-    expect(readPages(root).pages).toEqual([{ path: '' }])
+    const pages = UniPages({
+      subPackages: ['src/account'],
+      onBeforeLoadUserConfig,
+    })
+    expect(readPages(root).pages).toEqual([
+      { path: '' },
+    ])
 
     const downstream = vi.fn(() => {
       expect(readPages(root).pages.map(page => page.path)).toEqual(['pages/index'])
-      expect(readPages(root).subPackages).toMatchObject([{ root: 'account', pages: [{ path: 'profile' }] }])
+      expect(readPages(root).subPackages).toMatchObject([
+        {
+          root: 'account',
+          pages: [
+            { path: 'profile' },
+          ],
+        },
+      ])
       expect(fs.readFileSync(path.join(root, 'src/pages.json'), 'utf8')).toContain('配置标题')
       expect(fs.readFileSync(path.join(root, 'uni-pages.d.ts'), 'utf8')).toContain('/account/profile')
       return { name: 'reads-pages-in-factory' }
@@ -58,7 +70,10 @@ describe('pages.prepare()', () => {
       root,
       configFile: false,
       logLevel: 'silent',
-      plugins: [await pages.prepare({ platformSuffix: false }), downstream()],
+      plugins: [
+        await pages.prepare({ platformSuffix: false }),
+        downstream(),
+      ],
       server: { middlewareMode: true, watch: null },
     })
     try {
@@ -79,8 +94,15 @@ describe('pages.prepare()', () => {
     const root = fixture()
     const pages = UniPages({ dts: false })
     expect(pages).not.toBeInstanceOf(Promise)
-    expect(readPages(root).pages).toEqual([{ path: '' }])
-    await resolveConfig({ root, configFile: false, logLevel: 'silent', plugins: [pages] }, 'build')
+    expect(readPages(root).pages).toEqual([
+      { path: '' },
+    ])
+    await resolveConfig({
+      root,
+      configFile: false,
+      logLevel: 'silent',
+      plugins: [pages],
+    }, 'build')
     expect(readPages(root).pages.map(page => page.path)).toEqual(['pages/index'])
     await expect(pages.prepare({ platformSuffix: false })).resolves.toBe(pages)
   })
@@ -102,7 +124,10 @@ describe('pages.prepare()', () => {
     const onBeforeLoadUserConfig = vi.fn()
     const pages = UniPages({ dts: false, onBeforeLoadUserConfig })
     const first = pages.prepare({ root, platformSuffix: false })
-    const second = pages.prepare({ root: path.join(root, 'src', '..'), platformSuffix: false })
+    const second = pages.prepare({
+      root: path.join(root, 'src', '..'),
+      platformSuffix: false,
+    })
     expect(second).toBe(first)
     await expect(first).resolves.toBe(pages)
     expect(pages.prepare({ platformSuffix: false })).toBe(first)
@@ -127,7 +152,10 @@ describe('pages.prepare()', () => {
     })
     const pending = pages.prepare({ root, platformSuffix: false })
     try {
-      await expect(pages.prepare({ root: path.dirname(root), platformSuffix: false })).rejects.toThrow('root does not match')
+      await expect(pages.prepare({
+        root: path.dirname(root),
+        platformSuffix: false,
+      })).rejects.toThrow('root does not match')
       await expect(pages.prepare({ root, platformSuffix: true })).rejects.toThrow('platformSuffix does not match')
       vi.stubEnv('UNI_PLATFORM', 'mp-weixin')
       await expect(pages.prepare({ root, platformSuffix: false })).rejects.toThrow('platform does not match')
@@ -157,10 +185,18 @@ describe('pages.prepare()', () => {
       }
       return {}
     })
-    const pages = UniPages({ dts: false, configSource: { files: 'pages.config', parser } })
+    const pages = UniPages({
+      dts: false,
+      configSource: { files: 'pages.config', parser },
+    })
     const preparing = pages.prepare({ platformSuffix: false })
     let resolved = false
-    const resolving = resolveConfig({ root, configFile: false, logLevel: 'silent', plugins: [pages] }, 'serve').then(() => {
+    const resolving = resolveConfig({
+      root,
+      configFile: false,
+      logLevel: 'silent',
+      plugins: [pages],
+    }, 'serve').then(() => {
       resolved = true
     })
     try {
@@ -180,21 +216,43 @@ describe('pages.prepare()', () => {
   it('接管时校验 Vite root', async () => {
     const root = fixture()
     const pages = await UniPages({ dts: false }).prepare({ platformSuffix: false })
-    await expect(resolveConfig({ root: path.dirname(root), configFile: false, logLevel: 'silent', plugins: [pages] }, 'serve')).rejects.toThrow('root does not match')
+    await expect(resolveConfig({
+      root: path.dirname(root),
+      configFile: false,
+      logLevel: 'silent',
+      plugins: [pages],
+    }, 'serve')).rejects.toThrow('root does not match')
   })
 
   it('vite 接管后 prepare 参数不一致仍然报错', async () => {
     const root = fixture()
     const pages = UniPages({ dts: false })
-    await resolveConfig({ root, configFile: false, logLevel: 'silent', plugins: [pages] }, 'serve')
+    await resolveConfig({
+      root,
+      configFile: false,
+      logLevel: 'silent',
+      plugins: [pages],
+    }, 'serve')
     await expect(pages.prepare({ root, platformSuffix: true })).rejects.toThrow('platformSuffix does not match')
   })
 
   it.each([false, true])('接管时校验 UniPlatform 状态：prepare=%s', async (platformSuffix) => {
     const root = fixture()
     const pages = await UniPages({ dts: false }).prepare({ platformSuffix })
-    const plugins = [pages, ...platformSuffix ? [] : [{ name: 'vite-plugin-uni-platform' }]]
-    await expect(resolveConfig({ root, configFile: false, logLevel: 'silent', plugins }, 'serve')).rejects.toThrow('platformSuffix does not match')
+    const plugins = [
+      pages,
+      ...platformSuffix
+        ? []
+        : [
+            { name: 'vite-plugin-uni-platform' },
+          ],
+    ]
+    await expect(resolveConfig({
+      root,
+      configFile: false,
+      logLevel: 'silent',
+      plugins,
+    }, 'serve')).rejects.toThrow('platformSuffix does not match')
   })
 
   it('从 prepare 调用时读取编译平台，并拒绝接管时的平台变化', async () => {
@@ -205,7 +263,12 @@ describe('pages.prepare()', () => {
     await pages.prepare({ platformSuffix: false })
     expect(fs.readFileSync(path.join(root, 'src/pages.json'), 'utf8')).toContain('mp-weixin')
     vi.stubEnv('UNI_PLATFORM', 'h5')
-    await expect(resolveConfig({ root, configFile: false, logLevel: 'silent', plugins: [pages] }, 'serve')).rejects.toThrow('platform does not match')
+    await expect(resolveConfig({
+      root,
+      configFile: false,
+      logLevel: 'silent',
+      plugins: [pages],
+    }, 'serve')).rejects.toThrow('platform does not match')
   })
 
   it.each([false, true])('提前生成使用声明的文件名后缀规则：%s', async (platformSuffix) => {
@@ -216,13 +279,30 @@ describe('pages.prepare()', () => {
     expect(readPages(root).pages.map(page => page.path).sort()).toEqual(platformSuffix
       ? ['pages/detail', 'pages/index']
       : ['pages/detail.h5', 'pages/detail.mp-weixin', 'pages/index'])
-    await resolveConfig({ root, configFile: false, logLevel: 'silent', plugins: [pages, ...platformSuffix ? [{ name: 'vite-plugin-uni-platform' }] : []] }, 'serve')
+    await resolveConfig({
+      root,
+      configFile: false,
+      logLevel: 'silent',
+      plugins: [
+        pages,
+        ...platformSuffix
+          ? [
+              { name: 'vite-plugin-uni-platform' },
+            ]
+          : [],
+      ],
+    }, 'serve')
   })
 
   it('配置加载失败后允许重试，并重新加载配置', async () => {
     const root = fixture()
-    const parser = vi.fn().mockRejectedValueOnce(new Error('配置加载失败')).mockResolvedValue({ globalStyle: { navigationBarTitleText: '修复后' } })
-    const pages = UniPages({ dts: false, configSource: { files: 'pages.config', parser } })
+    const parser = vi.fn().mockRejectedValueOnce(new Error('配置加载失败')).mockResolvedValue({
+      globalStyle: { navigationBarTitleText: '修复后' },
+    })
+    const pages = UniPages({
+      dts: false,
+      configSource: { files: 'pages.config', parser },
+    })
     await expect(pages.prepare({ platformSuffix: false })).rejects.toThrow('配置加载失败')
     await expect(pages.prepare({ platformSuffix: false })).resolves.toBe(pages)
     expect(parser).toHaveBeenCalledTimes(2)
@@ -246,7 +326,9 @@ describe('pages.prepare()', () => {
     const release = await lockfile.lock(path.join(root, 'src/pages.json'), { realpath: false })
     try {
       await expect(pages.prepare({ platformSuffix: false })).rejects.toThrow('file lock')
-      expect(readPages(root).pages).toEqual([{ path: '' }])
+      expect(readPages(root).pages).toEqual([
+        { path: '' },
+      ])
     }
     finally {
       await release()

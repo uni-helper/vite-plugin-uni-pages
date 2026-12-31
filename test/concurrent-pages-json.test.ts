@@ -78,7 +78,12 @@ describe('concurrent pages.json update preserves other platforms', () => {
 
   it('keeps the seeded #ifdef H5 block while adding the current platform entry', async () => {
     const ctx = new PageContext(
-      { dir: 'src/pages', outDir: 'src', homePage: 'pages/index', dts: false },
+      {
+        dir: 'src/pages',
+        outDir: 'src',
+        homePage: 'pages/index',
+        dts: false,
+      },
       tmpDir,
       'mp-weixin',
     )
@@ -107,14 +112,22 @@ describe('concurrent pages.json update preserves other platforms', () => {
 
   it('serializes overlapping updates without corrupting the file', async () => {
     const ctx = new PageContext(
-      { dir: 'src/pages', outDir: 'src', homePage: 'pages/index', dts: false },
+      {
+        dir: 'src/pages',
+        outDir: 'src',
+        homePage: 'pages/index',
+        dts: false,
+      },
       tmpDir,
       'mp-weixin',
     )
 
     // 近乎同时发起两次更新，模拟两个终端响应同一次文件变更。锁必须
     // 把它们串行化，最终文件有效且仍带有其他平台的块。
-    await Promise.all([ctx.updatePagesJSON(), ctx.updatePagesJSON()])
+    await Promise.all([
+      ctx.updatePagesJSON(),
+      ctx.updatePagesJSON(),
+    ])
 
     const content = fs.readFileSync(pagesJsonPath, 'utf-8')
     expect(() => cjParse(content)).not.toThrow()

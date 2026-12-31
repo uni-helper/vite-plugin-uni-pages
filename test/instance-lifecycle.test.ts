@@ -31,7 +31,9 @@ function deferred() {
 
 function closeHook(pages: UniPagesPlugin, name: 'closeWatcher' | 'closeBundle'): Promise<void> {
   const hook = pages[name]!
-  const handler = typeof hook === 'function' ? hook : hook.handler
+  const handler = typeof hook === 'function'
+    ? hook
+    : hook.handler
   return Promise.resolve(handler.call({} as never))
 }
 
@@ -42,14 +44,18 @@ function fixture(title = '第一轮'): string {
   fs.writeFileSync(path.join(root, 'src/pages/index.vue'), '<template><view>首页</view></template>')
   fs.writeFileSync(path.join(root, 'src/pages/removed.vue'), '<template><view>旧页面</view></template>')
   fs.writeFileSync(path.join(root, 'entry.js'), 'export { pages, subPackages } from "virtual:uni-pages"')
-  fs.writeFileSync(path.join(root, 'pages.config.json'), JSON.stringify({ globalStyle: { navigationBarTitleText: title } }))
+  fs.writeFileSync(path.join(root, 'pages.config.json'), JSON.stringify({
+    globalStyle: { navigationBarTitleText: title },
+  }))
   vi.stubEnv('VITE_ROOT_DIR', root)
   vi.stubEnv('UNI_PLATFORM', 'h5')
   return root
 }
 
 function updateFixture(root: string): void {
-  fs.writeFileSync(path.join(root, 'pages.config.json'), JSON.stringify({ globalStyle: { navigationBarTitleText: '第二轮' } }))
+  fs.writeFileSync(path.join(root, 'pages.config.json'), JSON.stringify({
+    globalStyle: { navigationBarTitleText: '第二轮' },
+  }))
   fs.unlinkSync(path.join(root, 'src/pages/removed.vue'))
   fs.writeFileSync(path.join(root, 'src/pages/detail.vue'), '<template><view>新页面</view></template>')
 }
@@ -62,14 +68,20 @@ function config(root: string, pages: UniPagesPlugin, plugins: Plugin[] = []): In
     plugins: [pages, ...plugins],
     build: {
       minify: false,
-      lib: { entry: path.join(root, 'entry.js'), formats: ['es'], fileName: () => 'entry.mjs' },
+      lib: {
+        entry: path.join(root, 'entry.js'),
+        formats: ['es'],
+        fileName: () => 'entry.mjs',
+      },
     },
   }
 }
 
 async function buildRoutes(root: string, pages: UniPagesPlugin, plugins: Plugin[] = []): Promise<Routes> {
   const built = await build(config(root, pages, plugins))
-  const result = Array.isArray(built) ? built[0] : built
+  const result = Array.isArray(built)
+    ? built[0]
+    : built
   if (!('output' in result))
     throw new Error('Expected a completed build')
   const entry = result.output.find(output => output.type === 'chunk' && output.isEntry)
@@ -90,12 +102,17 @@ async function startServer(root: string, pages: UniPagesPlugin) {
 async function startWatch(root: string, pages: UniPagesPlugin, watch: Rollup.WatcherOptions = {}) {
   const listening = deferred()
   const closedBundle = vi.fn()
-  const options = config(root, pages, [{
-    name: 'observe-completed-bundle',
-    buildStart: () => listening.promise,
-    closeBundle: closedBundle,
-  }])
-  const watcher = await build({ ...options, build: { ...options.build, watch } })
+  const options = config(root, pages, [
+    {
+      name: 'observe-completed-bundle',
+      buildStart: () => listening.promise,
+      closeBundle: closedBundle,
+    },
+  ])
+  const watcher = await build({
+    ...options,
+    build: { ...options.build, watch },
+  })
   if (Array.isArray(watcher) || !('on' in watcher))
     throw new Error('Expected a build watcher')
   closers.push(() => watcher.close())
@@ -126,8 +143,17 @@ function expectOutput(root: string, routes: Routes, title: string, expectedPages
     title: pages.globalStyle.navigationBarTitleText,
     pages: pages.pages.map(page => page.path).sort(),
     routes: routes.pages.map(page => page.path).sort(),
-    declared: [...new Set([...declaration.matchAll(/"\/(pages\/[^"\n]+)"/g)].map(match => match[1]))].sort(),
-  }).toEqual({ title, pages: expectedPages, routes: expectedPages, declared: expectedPages })
+    declared: [
+      ...new Set([
+        ...declaration.matchAll(/"\/(pages\/[^"\n]+)"/g),
+      ].map(match => match[1])),
+    ].sort(),
+  }).toEqual({
+    title,
+    pages: expectedPages,
+    routes: expectedPages,
+    declared: expectedPages,
+  })
 }
 
 beforeEach(() => {
@@ -176,7 +202,9 @@ describe('插件实例生命周期', () => {
     const pages = UniPages()
     const entry = path.join(root, 'entry.js')
     const watchFile = vi.spyOn(fs, 'watchFile')
-    const { watcher, closedBundle, nextEnd } = await startWatch(root, pages, { chokidar: { usePolling: true, interval: 20 } })
+    const { watcher, closedBundle, nextEnd } = await startWatch(root, pages, {
+      chokidar: { usePolling: true, interval: 20 },
+    })
     await vi.waitFor(() => expect(watchFile.mock.calls.map(([file]) => path.resolve(String(file)))).toContain(entry))
     const rebuilt = nextEnd()
 
@@ -209,7 +237,9 @@ describe('插件实例生命周期', () => {
     vi.stubEnv('UNI_PLATFORM', 'mp-weixin')
 
     const routes = await buildRoutes(root, pages)
-    expect(routes.pages.find(page => page.path === 'pages/index')).toMatchObject({ style: { navigationBarTitleText: 'mp-weixin' } })
+    expect(routes.pages.find(page => page.path === 'pages/index')).toMatchObject({
+      style: { navigationBarTitleText: 'mp-weixin' },
+    })
   })
 
   it('并发和重复 prepare 及首次真实构建共用一次准备', async () => {
@@ -217,7 +247,10 @@ describe('插件实例生命周期', () => {
     const onBeforeLoadUserConfig = vi.fn()
     const pages = UniPages({ onBeforeLoadUserConfig })
     const first = pages.prepare({ root, platformSuffix: false })
-    expect(pages.prepare({ root: path.join(root, 'src', '..'), platformSuffix: false })).toBe(first)
+    expect(pages.prepare({
+      root: path.join(root, 'src', '..'),
+      platformSuffix: false,
+    })).toBe(first)
     await first
     expect(pages.prepare({ root, platformSuffix: false })).toBe(first)
 
@@ -230,7 +263,9 @@ describe('插件实例生命周期', () => {
     it.each(['root', 'platform', 'platformSuffix'] as const)('后续构建保留 %s 约束', async (changed) => {
       const root = fixture()
       const pages = UniPages()
-      const server = timing === '开发服务器活跃时' ? await startServer(root, pages) : undefined
+      const server = timing === '开发服务器活跃时'
+        ? await startServer(root, pages)
+        : undefined
       if (!server)
         await buildRoutes(root, pages)
       await pages.prepare({ root, platformSuffix: false })
@@ -252,7 +287,9 @@ describe('插件实例生命周期', () => {
   it.each(['开发服务器', '构建监听'] as const)('%s 活跃时拒绝复用，并保留原会话的虚拟模块', async (mode) => {
     const root = fixture()
     const pages = UniPages()
-    const current = mode === '开发服务器' ? await startServer(root, pages) : (await startWatch(root, pages)).watcher
+    const current = mode === '开发服务器'
+      ? await startServer(root, pages)
+      : (await startWatch(root, pages)).watcher
     await expect(buildRoutes(root, pages)).rejects.toThrow(/active|already|overlap/i)
     const nextRoot = fixture('另一项目')
     fs.writeFileSync(path.join(nextRoot, 'src/pages/other.vue'), '<template><view>另一项目</view></template>')
@@ -275,7 +312,9 @@ describe('插件实例生命周期', () => {
       }
       return JSON.parse(fs.readFileSync(file, 'utf8'))
     }
-    const pages = UniPages({ configSource: { files: 'pages.config.json', extensions: [], parser } })
+    const pages = UniPages({
+      configSource: { files: 'pages.config.json', extensions: [], parser },
+    })
     const building = buildRoutes(root, pages)
     await entered.promise
     try {
@@ -293,8 +332,12 @@ describe('插件实例生命周期', () => {
     const root = fixture()
     const parser = vi.fn()
       .mockRejectedValueOnce(new Error('配置加载失败'))
-      .mockResolvedValue({ globalStyle: { navigationBarTitleText: '恢复后' } })
-    const pages = UniPages({ configSource: { files: 'pages.config.json', extensions: [], parser } })
+      .mockResolvedValue({
+        globalStyle: { navigationBarTitleText: '恢复后' },
+      })
+    const pages = UniPages({
+      configSource: { files: 'pages.config.json', extensions: [], parser },
+    })
 
     await expect(buildRoutes(root, pages)).rejects.toThrow('配置加载失败')
     expectOutput(root, await buildRoutes(root, pages), '恢复后', ['pages/index', 'pages/removed'])
@@ -305,8 +348,12 @@ describe('插件实例生命周期', () => {
     const root = fixture()
     const parser = vi.fn()
       .mockRejectedValueOnce(new Error('配置加载失败'))
-      .mockResolvedValue({ globalStyle: { navigationBarTitleText: '恢复后' } })
-    const pages = UniPages({ configSource: { files: 'pages.config.json', extensions: [], parser } })
+      .mockResolvedValue({
+        globalStyle: { navigationBarTitleText: '恢复后' },
+      })
+    const pages = UniPages({
+      configSource: { files: 'pages.config.json', extensions: [], parser },
+    })
     const dispose = PageContext.prototype.disposeWatchers
     vi.spyOn(PageContext.prototype, 'disposeWatchers').mockImplementationOnce(async function (this: PageContext) {
       await dispose.call(this)
@@ -332,7 +379,9 @@ describe('插件实例生命周期', () => {
     const root = fixture()
     const pages = UniPages()
     const hook = pages.configResolved!
-    const handler = typeof hook === 'function' ? hook : hook.handler
+    const handler = typeof hook === 'function'
+      ? hook
+      : hook.handler
     let initialization: Promise<void> | undefined
     pages.configResolved = (config) => {
       initialization = Promise.resolve(handler.call({} as never, config))
@@ -341,12 +390,15 @@ describe('插件实例生命周期', () => {
     // Vite 在建图前失败时不会调用本插件的关闭钩子；README 记录了该边界
     await expect(build({
       ...config(root, pages),
-      plugins: [pages, {
-        name: 'fail-after-config-resolved',
-        configResolved() {
-          throw new Error('建图前失败')
+      plugins: [
+        pages,
+        {
+          name: 'fail-after-config-resolved',
+          configResolved() {
+            throw new Error('建图前失败')
+          },
         },
-      }],
+      ],
     })).rejects.toThrow('建图前失败')
     // 其它插件同步抛错时，Vite 不等待已开始的 configResolved；
     // 等本插件的初始化落盘后再继续，避免清理根目录时还有待完成的声明写入
@@ -372,9 +424,20 @@ describe('插件实例生命周期', () => {
       },
     })
     const options = config(root, pages)
-    const resolved = await resolveConfig({ ...options, plugins: [], build: { ...options.build, watch: closingHook === 'closeWatcher' ? {} : null } }, 'build')
+    const resolved = await resolveConfig({
+      ...options,
+      plugins: [],
+      build: {
+        ...options.build,
+        watch: closingHook === 'closeWatcher'
+          ? {}
+          : null,
+      },
+    }, 'build')
     const hook = pages.configResolved!
-    const handler = typeof hook === 'function' ? hook : hook.handler
+    const handler = typeof hook === 'function'
+      ? hook
+      : hook.handler
     const watch = vi.spyOn(chokidar, 'watch')
     // Vite 不会暴露尚未完成初始化的 server，这里只通过钩子注入提前关闭
     const configuring = Promise.resolve(handler(resolved)).then(() => undefined, error => error)
@@ -409,13 +472,19 @@ describe('插件实例生命周期', () => {
       },
     })
     const options = config(root, pages)
-    const resolved = await resolveConfig({ ...options, plugins: [], build: { ...options.build, watch: {} } }, 'build')
+    const resolved = await resolveConfig({
+      ...options,
+      plugins: [],
+      build: { ...options.build, watch: {} },
+    }, 'build')
     const watch = vi.spyOn(chokidar, 'watch')
     const prepared = pages.prepare({ root, platformSuffix: false })
     // 先登记关闭回调，使其在 configResolved 恢复前开始释放
     const closing = prepared.then(() => closeHook(pages, 'closeWatcher'))
     const hook = pages.configResolved!
-    const handler = typeof hook === 'function' ? hook : hook.handler
+    const handler = typeof hook === 'function'
+      ? hook
+      : hook.handler
     const configuring = Promise.resolve(handler(resolved)).then(() => undefined, error => error)
     await entered.promise
     release.resolve()

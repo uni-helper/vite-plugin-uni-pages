@@ -54,7 +54,9 @@ function merge(content: string, tabBar: TabBar, platform: string): string {
 
 /** 读取文件里 tabBar 条目的原始顺序（不考虑平台包裹） */
 function readTabOrder(content: string): string[] {
-  return [...content.matchAll(/"pagePath": "([^"]+)"/g)].map(match => match[1])
+  return [
+    ...content.matchAll(/"pagePath": "([^"]+)"/g),
+  ].map(match => match[1])
 }
 
 /**
@@ -93,7 +95,9 @@ function visibleTabOrder(content: string, platform: string): string[] {
 
 /** 读取 pages 数组的条目顺序（tabBar 用的是 pagePath，不会误匹配） */
 function readPageOrder(content: string): string[] {
-  return [...content.matchAll(/"path": "([^"]+)"/g)].map(match => match[1])
+  return [
+    ...content.matchAll(/"path": "([^"]+)"/g),
+  ].map(match => match[1])
 }
 
 describe('mergePagesJson entry ordering', () => {

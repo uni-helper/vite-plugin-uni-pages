@@ -37,7 +37,9 @@ describe('配置监听计划', () => {
       normalizeConfigPath('config/title.ts', root),
     ])
     expect(plan.files).not.toContain(artifact)
-    expect(plan.directories).toEqual([normalizeConfigPath('config', root)])
+    expect(plan.directories).toEqual([
+      normalizeConfigPath('config', root),
+    ])
     expect(plan.paths).toEqual(expect.arrayContaining([
       normalizeConfigPath('pages.config.ts', root),
       normalizeConfigPath('leaf.ts', root),

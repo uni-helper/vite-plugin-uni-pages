@@ -59,10 +59,16 @@ export function comparePageSources(a: Pick<ScanSourceCoordinate, 'explicitRoot' 
 }
 
 function describeSource(source: PageCandidate): string {
-  const declaration = source.root === undefined ? 'dir' : `subPackages[${source.ruleIndex}]`
+  const declaration = source.root === undefined
+    ? 'dir'
+    : `subPackages[${source.ruleIndex}]`
   // 一条规则可能展开为多个目录，诊断中同时显示原始声明和实际匹配目录
-  const rule = source.rulePattern === undefined ? '' : ` rule ${JSON.stringify(source.rulePattern)}`
-  const owner = source.root === undefined ? 'main package' : `subpackage "${source.root}"`
+  const rule = source.rulePattern === undefined
+    ? ''
+    : ` rule ${JSON.stringify(source.rulePattern)}`
+  const owner = source.root === undefined
+    ? 'main package'
+    : `subpackage "${source.root}"`
   const rootSource = source.rootSource
   const rootOrigin = rootSource
     ? `, root from subPackages[${rootSource.ruleIndex}] "${rootSource.dir}" (${rootSource.explicitRoot ? 'explicit' : 'default'})`
@@ -85,7 +91,9 @@ function toPageSource(candidate: PageCandidate): PageSource {
 }
 
 function describeRelatedSource(source: PageSource): string {
-  const owner = source.root === undefined ? 'main package' : `subpackage "${source.root}"`
+  const owner = source.root === undefined
+    ? 'main package'
+    : `subpackage "${source.root}"`
   return `"${source.file}" (directory "${source.dir}", ${owner})`
 }
 
@@ -149,7 +157,9 @@ function fileFamily(source: PageCandidate, platform?: string): string | undefine
   const slash = stem.lastIndexOf('/')
   const dot = stem.indexOf('.', slash + 1)
   // 文件别名可能改名，不能把别名的平台后缀套在另一种物理后缀上
-  return dot !== -1 && stem.slice(dot) === filename.slice(filename.indexOf('.')) ? stem.slice(0, dot) : stem
+  return dot !== -1 && stem.slice(dot) === filename.slice(filename.indexOf('.'))
+    ? stem.slice(0, dot)
+    : stem
 }
 
 /**

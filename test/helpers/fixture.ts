@@ -136,7 +136,12 @@ async function disposeState(state: FixtureState): Promise<void> {
     await server.close()
   vi.restoreAllMocks()
   vi.unstubAllEnvs()
-  fs.rmSync(state.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 })
+  fs.rmSync(state.root, {
+    recursive: true,
+    force: true,
+    maxRetries: 10,
+    retryDelay: 50,
+  })
 }
 
 const states: FixtureState[] = []
@@ -218,23 +223,33 @@ export function createFixture(prefix = 'uni-pages-', options: FixtureOptions = {
       return fixture.write(relativePath, renderPage(definition))
     },
     writeConfig(value = {}, filename = 'pages.config.json') {
-      return fixture.write(filename, typeof value === 'string' ? value : JSON.stringify(value, null, 2))
+      return fixture.write(filename, typeof value === 'string'
+        ? value
+        : JSON.stringify(value, null, 2))
     },
     read(relativePath) {
       return fs.readFileSync(fixture.path(relativePath), 'utf8')
     },
     pagesJson<T = PagesConfig>(source?: PageContext): T {
-      const file = source ? source.resolvedPagesJSONPath : fixture.path('src/pages.json')
+      const file = source
+        ? source.resolvedPagesJSONPath
+        : fixture.path('src/pages.json')
       return parse(fs.readFileSync(file, 'utf8')) as T
     },
     remove(relativePath) {
       fs.rmSync(fixture.path(relativePath), { recursive: true, force: true })
     },
     symlink(target, linkPath, type = 'dir') {
-      const absoluteTarget = path.isAbsolute(target) ? target : fixture.path(target)
-      const absoluteLink = path.isAbsolute(linkPath) ? linkPath : fixture.path(linkPath)
+      const absoluteTarget = path.isAbsolute(target)
+        ? target
+        : fixture.path(target)
+      const absoluteLink = path.isAbsolute(linkPath)
+        ? linkPath
+        : fixture.path(linkPath)
       fs.mkdirSync(path.dirname(absoluteLink), { recursive: true })
-      fs.symlinkSync(absoluteTarget, absoluteLink, process.platform === 'win32' && type === 'dir' ? 'junction' : type)
+      fs.symlinkSync(absoluteTarget, absoluteLink, process.platform === 'win32' && type === 'dir'
+        ? 'junction'
+        : type)
     },
     context(contextOptions = {}, platform = 'h5', projectRoot = '.') {
       const context = new PageContext({ dts: false, ...contextOptions }, path.resolve(root, projectRoot), platform)
@@ -294,7 +309,12 @@ export function createFixture(prefix = 'uni-pages-', options: FixtureOptions = {
     },
     watchState(context) {
       const state = pageWatchState(context)
-      return { started: state.started, recoveryPaths: [...state.recoveryWatchers.keys()] }
+      return {
+        started: state.started,
+        recoveryPaths: [
+          ...state.recoveryWatchers.keys(),
+        ],
+      }
     },
     async ready(context, server) {
       const owned = (): FSWatcher | undefined => fixture.watcher(context)
@@ -303,7 +323,10 @@ export function createFixture(prefix = 'uni-pages-', options: FixtureOptions = {
       })
       if ((owned() as unknown as FakeWatcher | undefined)?.__controlled)
         throw new Error('受控 watcher 没有真实就绪事件；请改用 watch.settle()')
-      const watchers = [server?.watcher, owned()].filter((watcher): watcher is FSWatcher => Boolean(watcher))
+      const watchers = [
+        server?.watcher,
+        owned(),
+      ].filter((watcher): watcher is FSWatcher => Boolean(watcher))
       await Promise.all(watchers.map(watcher => waitForReady(watcher)))
     },
     async readyServer(server) {
@@ -316,7 +339,11 @@ export function createFixture(prefix = 'uni-pages-', options: FixtureOptions = {
         if (!watcher || tracked.has(watcher))
           return watcher
         tracked.add(watcher)
-        watcher.on('all', (event, file) => events.push({ owner, event, file: normalizePath(file) }))
+        watcher.on('all', (event, file) => events.push({
+          owner,
+          event,
+          file: normalizePath(file),
+        }))
         return watcher
       }
       track(server.watcher, 'shared')

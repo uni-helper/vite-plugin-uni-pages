@@ -35,7 +35,9 @@ describe('页面排除规则', () => {
     const root = fixture()
     const excluded = page(root, 'src/pages/index.vue')
     const included = page(root, 'src/pages/detail.vue')
-    const ctx = await createPages({ exclude: ['src/pages/index.vue'] }, { root })
+    const ctx = await createPages({
+      exclude: ['src/pages/index.vue'],
+    }, { root })
 
     expect(ctx.pageMetaData.map(page => page.path)).toEqual(['pages/detail'])
     expect(getPageFiles(path.join(root, 'src/pages'), ctx.options)).toEqual(['detail.vue'])
@@ -47,7 +49,10 @@ describe('页面排除规则', () => {
     const root = fixture()
     const main = page(root, 'src/pages/index.vue')
     const sub = page(root, 'src/packages/account/pages/index.vue')
-    const ctx = await createPages({ subPackages: ['src/packages/account/pages'], exclude: ['index.vue'] }, { root })
+    const ctx = await createPages({
+      subPackages: ['src/packages/account/pages'],
+      exclude: ['index.vue'],
+    }, { root })
 
     expect(ctx.pageMetaData.map(page => page.path)).toEqual(['pages/index'])
     expect(ctx.subPageMetaData[0].pages.map(page => page.path)).toEqual(['index'])
@@ -59,8 +64,13 @@ describe('页面排除规则', () => {
     const root = fixture()
     const excluded = page(root, 'src/pages/nested/index.vue')
     page(root, 'src/pages/nested/detail.nvue')
-    const exclude = kind === '绝对' ? normalizePath(excluded) : 'src/pages/nested/index.vue'
-    const ctx = await createPages({ dir: normalizePath(path.join(root, 'src/pages')), exclude: [exclude] }, { root })
+    const exclude = kind === '绝对'
+      ? normalizePath(excluded)
+      : 'src/pages/nested/index.vue'
+    const ctx = await createPages({
+      dir: normalizePath(path.join(root, 'src/pages')),
+      exclude: [exclude],
+    }, { root })
 
     expect(ctx.pageMetaData.map(page => page.path)).toEqual(['pages/nested/detail'])
     expect(getPageFiles(path.join(root, 'src/pages'), ctx.options)).toEqual(['nested/detail.nvue'])
@@ -71,7 +81,9 @@ describe('页面排除规则', () => {
     const root = fixture()
     const excluded = page(root, 'src/pages/private/nested/index.vue')
     const included = page(root, 'src/pages/private-other/index.vue')
-    const ctx = await createPages({ exclude: [exclude] }, { root })
+    const ctx = await createPages({
+      exclude: [exclude],
+    }, { root })
 
     expect(getPageFiles(path.join(root, 'src/pages'), ctx.options)).toEqual(['private-other/index.vue'])
     expect(isPageFileInDirectories(excluded, ctx.options)).toBe(false)
@@ -83,9 +95,14 @@ describe('页面排除规则', () => {
     const root = fixture()
     const excluded = page(root, 'src/private/pages/index.vue')
     page(root, 'src/public/pages/index.vue')
-    const ctx = await createPages({ dir: 'src/*/pages', exclude: ['src/private'] }, { root })
+    const ctx = await createPages({
+      dir: 'src/*/pages',
+      exclude: ['src/private'],
+    }, { root })
 
-    expect(ctx.options.dirs.map(dir => normalizePath(path.resolve(root, dir)))).toEqual([normalizePath(path.join(root, 'src/public/pages'))])
+    expect(ctx.options.dirs.map(dir => normalizePath(path.resolve(root, dir)))).toEqual([
+      normalizePath(path.join(root, 'src/public/pages')),
+    ])
     expect(ctx.pageMetaData.map(page => page.path)).toEqual(['public/pages/index'])
     expect(isPageDirectoryEvent(path.join(root, 'src/private/pages'), ctx.options)).toBe(false)
     expect(isPageFileInDirectories(excluded, ctx.options)).toBe(false)
@@ -93,19 +110,59 @@ describe('页面排除规则', () => {
   })
 
   const packageDeclarations: { name: string, subPackages: NonNullable<UserOptions['subPackages']> }[] = [
-    { name: '字面目录', subPackages: ['src/packages/private/pages', 'src/packages/public/pages'] },
-    { name: '固定 root', subPackages: [{ dir: 'src/packages/private/pages', root: 'private' }, { dir: 'src/packages/public/pages', root: 'public' }] },
-    { name: '回调 root', subPackages: [{ dir: 'src/packages/private/pages', root: () => 'private' }, { dir: 'src/packages/public/pages', root: () => 'public' }] },
-    { name: 'glob 目录', subPackages: ['src/packages/*/pages'] },
-    { name: 'glob 与固定 root', subPackages: [{ dir: 'src/packages/*/pages', root: 'packages' }] },
-    { name: 'glob 与回调 root', subPackages: [{ dir: 'src/packages/*/pages', root: dir => path.posix.basename(path.posix.dirname(dir)) }] },
+    {
+      name: '字面目录',
+      subPackages: ['src/packages/private/pages', 'src/packages/public/pages'],
+    },
+    {
+      name: '固定 root',
+      subPackages: [
+        { dir: 'src/packages/private/pages', root: 'private' },
+        { dir: 'src/packages/public/pages', root: 'public' },
+      ],
+    },
+    {
+      name: '回调 root',
+      subPackages: [
+        {
+          dir: 'src/packages/private/pages',
+          root: () => 'private',
+        },
+        {
+          dir: 'src/packages/public/pages',
+          root: () => 'public',
+        },
+      ],
+    },
+    {
+      name: 'glob 目录',
+      subPackages: ['src/packages/*/pages'],
+    },
+    {
+      name: 'glob 与固定 root',
+      subPackages: [
+        { dir: 'src/packages/*/pages', root: 'packages' },
+      ],
+    },
+    {
+      name: 'glob 与回调 root',
+      subPackages: [
+        {
+          dir: 'src/packages/*/pages',
+          root: dir => path.posix.basename(path.posix.dirname(dir)),
+        },
+      ],
+    },
   ]
 
   it.each(packageDeclarations)('$name 不绕过祖先目录排除', async ({ subPackages }) => {
     const root = fixture()
     const excluded = page(root, 'src/packages/private/pages/index.vue')
     const included = page(root, 'src/packages/public/pages/index.vue')
-    const ctx = await createPages({ subPackages, exclude: ['src/packages/private'] }, { root })
+    const ctx = await createPages({
+      subPackages,
+      exclude: ['src/packages/private'],
+    }, { root })
 
     expect(ctx.options.subPackages).toEqual(['src/packages/public/pages'])
     expect(ctx.subPageMetaData).toHaveLength(1)
@@ -124,7 +181,12 @@ describe('页面排除规则', () => {
     page(root, 'src/packages/account/pages/detail.vue')
     const ctx = await createPages({
       outDir: '.',
-      subPackages: [{ dir: 'src/packages/*/pages', root: () => 'account' }],
+      subPackages: [
+        {
+          dir: 'src/packages/*/pages',
+          root: () => 'account',
+        },
+      ],
       exclude: ['src/packages/account/pages/index.vue'],
     }, { root })
     vi.spyOn(process, 'cwd').mockReturnValue(unrelated)
@@ -138,7 +200,9 @@ describe('页面排除规则', () => {
   it('相对 Vite root 在解析时固定为绝对路径', () => {
     const root = fixture()
     page(root, 'src/pages/index.vue')
-    const options = resolveOptions({ exclude: ['src/pages/index.vue'] }, path.relative(process.cwd(), root))
+    const options = resolveOptions({
+      exclude: ['src/pages/index.vue'],
+    }, path.relative(process.cwd(), root))
     vi.spyOn(process, 'cwd').mockReturnValue(fixture())
 
     expect(normalizePath(options.root)).toBe(normalizePath(root))
@@ -147,8 +211,16 @@ describe('页面排除规则', () => {
   })
 
   it.each([
-    { exclude: '**/index.vue', local: false, external: ['index.vue', 'keep.vue', 'nested/index.vue'] },
-    { exclude: '../shared/pages/**/index.vue', local: true, external: ['keep.vue'] },
+    {
+      exclude: '**/index.vue',
+      local: false,
+      external: ['index.vue', 'keep.vue', 'nested/index.vue'],
+    },
+    {
+      exclude: '../shared/pages/**/index.vue',
+      local: true,
+      external: ['keep.vue'],
+    },
   ])('根外目录按显式前缀解释 $exclude', async ({ exclude, local, external }) => {
     const workspace = fixture()
     const root = path.join(workspace, 'app')
@@ -156,7 +228,10 @@ describe('页面排除规则', () => {
     const externalFile = page(workspace, 'shared/pages/index.vue')
     page(workspace, 'shared/pages/nested/index.vue')
     page(workspace, 'shared/pages/keep.vue')
-    const ctx = await createPages({ subPackages: ['../shared/pages'], exclude: [exclude] }, { root })
+    const ctx = await createPages({
+      subPackages: ['../shared/pages'],
+      exclude: [exclude],
+    }, { root })
 
     expect(ctx.pageMetaData).toHaveLength(local ? 1 : 0)
     expect(getPageFiles(path.join(workspace, 'shared/pages'), ctx.options).sort()).toEqual(external)
@@ -172,7 +247,9 @@ describe('页面排除规则', () => {
     const included = page(workspace, 'shared/public/pages/index.vue')
     const ctx = await createPages({
       subPackages: ['../shared/*/pages'],
-      exclude: [normalizePath(path.join(workspace, 'shared/private'))],
+      exclude: [
+        normalizePath(path.join(workspace, 'shared/private')),
+      ],
     }, { root })
 
     expect(ctx.options.subPackages).toEqual(['../shared/public/pages'])
@@ -184,7 +261,11 @@ describe('页面排除规则', () => {
   it('绝对文件系统根规则保留根分隔符并排除其子树', () => {
     const root = fixture()
     const excluded = page(root, 'src/pages/index.vue')
-    const options = resolveOptions({ exclude: [normalizePath(path.parse(root).root)] }, root)
+    const options = resolveOptions({
+      exclude: [
+        normalizePath(path.parse(root).root),
+      ],
+    }, root)
 
     expect(getPageFiles(path.join(root, 'src/pages'), options)).toEqual([])
     expect(isPageFileInDirectories(excluded, options)).toBe(false)
@@ -195,7 +276,10 @@ describe('页面排除规则', () => {
     const root = path.join(workspace, 'app')
     const excluded = page(root, 'src/pages/index.vue')
     const included = page(workspace, 'shared/pages/index.vue')
-    const ctx = await createPages({ subPackages: ['../shared/pages'], exclude: ['.'] }, { root })
+    const ctx = await createPages({
+      subPackages: ['../shared/pages'],
+      exclude: ['.'],
+    }, { root })
 
     expect(ctx.pageMetaData).toEqual([])
     expect(ctx.subPageMetaData[0].pages).toHaveLength(1)
@@ -208,7 +292,10 @@ describe('页面排除规则', () => {
     const root = fixture()
     const excluded = page(root, 'src/packages/private/pages/index.vue')
     const included = page(root, 'src/packages/public/pages/index.vue')
-    const ctx = await createPages({ subPackages: ['src/packages/*/pages'], exclude: ['src/packages/private'] }, { root })
+    const ctx = await createPages({
+      subPackages: ['src/packages/*/pages'],
+      exclude: ['src/packages/private'],
+    }, { root })
     fs.rmSync(path.join(root, 'src/packages'), { recursive: true })
 
     expect(isPageFileInDirectories(excluded, ctx.options)).toBe(false)
@@ -223,7 +310,10 @@ describe('页面排除规则', () => {
 
   it('补扫发现新目录时继续应用已有排除规则', async () => {
     const root = fixture()
-    const ctx = await createPages({ subPackages: ['src/packages/*/pages'], exclude: ['src/packages/private'] }, { root })
+    const ctx = await createPages({
+      subPackages: ['src/packages/*/pages'],
+      exclude: ['src/packages/private'],
+    }, { root })
     page(root, 'src/packages/private/pages/index.vue')
     page(root, 'src/packages/public/pages/index.vue')
     await ctx.scanAndMerge()
@@ -235,7 +325,11 @@ describe('页面排除规则', () => {
   it.each([
     { name: '默认规则', exclude: undefined, included: false },
     { name: '空数组', exclude: [], included: true },
-    { name: '自定义规则', exclude: ['unrelated'], included: true },
+    {
+      name: '自定义规则',
+      exclude: ['unrelated'],
+      included: true,
+    },
   ])('$name 决定是否排除各层默认目录', async ({ exclude, included }) => {
     const root = fixture()
     const files = [
@@ -247,7 +341,12 @@ describe('页面排除规则', () => {
     const ctx = await createPages({ exclude }, { root })
 
     expect(getPageFiles(path.join(root, 'src/pages'), ctx.options).sort()).toEqual(included
-      ? ['__private__/index.vue', 'keep.vue', 'nested/node_modules/vendor/index.vue', 'node_modules/vendor/index.vue']
+      ? [
+          '__private__/index.vue',
+          'keep.vue',
+          'nested/node_modules/vendor/index.vue',
+          'node_modules/vendor/index.vue',
+        ]
       : ['keep.vue'])
     for (const file of files)
       expect(isPageFileInDirectories(file, ctx.options)).toBe(included)
@@ -258,7 +357,9 @@ describe('页面排除规则', () => {
     const root = path.join(workspace, 'app')
     fs.mkdirSync(root)
     const included = page(workspace, 'shared/pages/node_modules/vendor/index.vue')
-    const ctx = await createPages({ subPackages: ['../shared/pages'] }, { root })
+    const ctx = await createPages({
+      subPackages: ['../shared/pages'],
+    }, { root })
 
     expect(ctx.subPageMetaData[0].pages).toHaveLength(1)
     expect(isPageFileInDirectories(included, ctx.options)).toBe(true)
@@ -266,7 +367,12 @@ describe('页面排除规则', () => {
 
   it('宽扫描在读取目录前剪除默认排除的依赖和私有子树', () => {
     const root = fixture()
-    const excludedDirectories = ['node_modules', '__private__', 'nested/node_modules', 'nested/__private__']
+    const excludedDirectories = [
+      'node_modules',
+      '__private__',
+      'nested/node_modules',
+      'nested/__private__',
+    ]
     for (const directory of excludedDirectories)
       page(root, `${directory}/deep/index.vue`)
     page(root, 'keep.vue')
@@ -307,7 +413,9 @@ describe('页面排除规则', () => {
     const files = ['first.vue', 'second.vue', 'third.vue']
     for (const file of files)
       page(root, `src/pages/${file}`)
-    const options = resolveOptions({ exclude: ['src/pages/first.vue'] }, root)
+    const options = resolveOptions({
+      exclude: ['src/pages/first.vue'],
+    }, root)
     const directory = path.join(root, 'src/pages')
 
     expect(getPageFiles(directory, options).sort()).toEqual(['second.vue', 'third.vue'])
@@ -319,7 +427,9 @@ describe('页面排除规则', () => {
     else
       options.exclude.push('src/pages/second.vue')
 
-    const remaining = change === '替换数组' ? ['first.vue', 'third.vue'] : ['third.vue']
+    const remaining = change === '替换数组'
+      ? ['first.vue', 'third.vue']
+      : ['third.vue']
     expect(getPageFiles(directory, options).sort()).toEqual(remaining)
     for (const file of files)
       expect(isPageFileInDirectories(path.join(directory, file), options)).toBe(remaining.includes(file))
@@ -329,7 +439,9 @@ describe('页面排除规则', () => {
     const root = fixture()
     const excluded = page(root, 'src/pages/ keep.vue')
     const included = page(root, 'src/pages/keep.vue')
-    const ctx = await createPages({ exclude: ['', 'src/pages/ keep.vue'] }, { root })
+    const ctx = await createPages({
+      exclude: ['', 'src/pages/ keep.vue'],
+    }, { root })
 
     expect(getPageFiles(path.join(root, 'src/pages'), ctx.options)).toEqual(['keep.vue'])
     expect(isPageFileInDirectories(excluded, ctx.options)).toBe(false)
@@ -341,7 +453,10 @@ describe('页面排除规则', () => {
     const root = fixture()
     const excluded = page(root, ' src/pages/index.vue')
     const included = page(root, 'src/pages/index.vue')
-    const ctx = await createPages({ subPackages: [' src/pages'], exclude: [' src/pages'] }, { root })
+    const ctx = await createPages({
+      subPackages: [' src/pages'],
+      exclude: [' src/pages'],
+    }, { root })
 
     expect(ctx.subPageMetaData).toEqual([])
     expect(ctx.pageMetaData).toHaveLength(1)
@@ -356,24 +471,42 @@ describe('页面排除规则', () => {
     page(root, 'packages/appp/pages/index.vue')
     const pattern = 'packages/app\\[prod\\]/pages'
     const main = await createPages({ dir: pattern, outDir: '.', dts: false }, { root })
-    const sub = await createPages({ subPackages: [pattern], outDir: '.', dts: false }, { root })
+    const sub = await createPages({
+      subPackages: [pattern],
+      outDir: '.',
+      dts: false,
+    }, { root })
 
     expect(main.pageMetaData.map(page => page.path)).toEqual(['packages/app[prod]/pages/index'])
-    expect(sub.subPageMetaData.map(pkg => pkg.pages.map(page => page.path))).toEqual([['index']])
+    expect(sub.subPageMetaData.map(pkg => pkg.pages.map(page => page.path))).toEqual([
+      ['index'],
+    ])
   })
 
   it.each(['!src/pages/index.vue', '!**/index.vue', '!!src/pages/index.vue'])('初始化时明确拒绝否定排除项 %s', (exclude) => {
-    expect(() => resolveOptions({ exclude: [exclude] }, fixture())).toThrow(/exclude/i)
+    expect(() => resolveOptions({
+      exclude: [exclude],
+    }, fixture())).toThrow(/exclude/i)
   })
 
   it.each([
-    { exclude: 'src/pages/!(keep).vue', files: ['index.vue', 'keep.vue', 'other.vue'], remaining: ['keep.vue'] },
-    { exclude: 'src/pages/[!a]ndex.vue', files: ['andex.vue', 'bndex.vue', 'index.vue'], remaining: ['andex.vue'] },
+    {
+      exclude: 'src/pages/!(keep).vue',
+      files: ['index.vue', 'keep.vue', 'other.vue'],
+      remaining: ['keep.vue'],
+    },
+    {
+      exclude: 'src/pages/[!a]ndex.vue',
+      files: ['andex.vue', 'bndex.vue', 'index.vue'],
+      remaining: ['andex.vue'],
+    },
   ])('扫描与文件事件按同一语法解释 $exclude', async ({ exclude, files, remaining }) => {
     const root = fixture()
     for (const file of files)
       page(root, `src/pages/${file}`)
-    const ctx = await createPages({ exclude: [exclude] }, { root })
+    const ctx = await createPages({
+      exclude: [exclude],
+    }, { root })
 
     expect(getPageFiles(path.join(root, 'src/pages'), ctx.options).sort()).toEqual(remaining)
     expect(ctx.pageMetaData).toHaveLength(remaining.length)
@@ -385,9 +518,14 @@ describe('页面排除规则', () => {
     const root = fixture()
     page(root, 'src/pages/index.vue')
     const excluded = page(root, 'src/qages/index.vue')
-    const ctx = await createPages({ dir: 'src/*ages', exclude: ['src/[!p]ages'] }, { root })
+    const ctx = await createPages({
+      dir: 'src/*ages',
+      exclude: ['src/[!p]ages'],
+    }, { root })
 
-    expect(ctx.options.dirs.map(dir => normalizePath(path.resolve(root, dir)))).toEqual([normalizePath(path.join(root, 'src/pages'))])
+    expect(ctx.options.dirs.map(dir => normalizePath(path.resolve(root, dir)))).toEqual([
+      normalizePath(path.join(root, 'src/pages')),
+    ])
     expect(isPageDirectoryEvent(path.join(root, 'src/qages'), ctx.options)).toBe(false)
     expect(isPageFileInDirectories(excluded, ctx.options)).toBe(false)
   })
@@ -398,9 +536,15 @@ describe('页面排除规则', () => {
     const target = path.join(workspace, 'shared/pages')
     page(target, 'index.vue')
     fs.mkdirSync(root)
-    for (const alias of ['excluded', 'included'])
-      fs.symlinkSync(target, path.join(root, alias), process.platform === 'win32' ? 'junction' : 'dir')
-    const ctx = await createPages({ subPackages: ['excluded', 'included'], exclude: ['excluded'] }, { root })
+    for (const alias of ['excluded', 'included']) {
+      fs.symlinkSync(target, path.join(root, alias), process.platform === 'win32'
+        ? 'junction'
+        : 'dir')
+    }
+    const ctx = await createPages({
+      subPackages: ['excluded', 'included'],
+      exclude: ['excluded'],
+    }, { root })
 
     expect(ctx.options.subPackages).toEqual(['included'])
     expect(getPageFiles(path.join(root, 'excluded'), ctx.options)).toEqual([])
@@ -414,10 +558,20 @@ describe('页面排除规则', () => {
     const included = page(root, 'src/pages/index.vue')
     page(root, 'src/excluded/main/index.vue')
     const pattern = 'src/excluded/*/../../pages'
-    const options: UserOptions = kind === 'main' ? { dir: pattern } : { dir: 'src/excluded/main', subPackages: [pattern] }
-    const ctx = await createPages({ ...options, exclude: ['src/excluded'] }, { root })
+    const options: UserOptions = kind === 'main'
+      ? { dir: pattern }
+      : {
+          dir: 'src/excluded/main',
+          subPackages: [pattern],
+        }
+    const ctx = await createPages({
+      ...options,
+      exclude: ['src/excluded'],
+    }, { root })
 
-    expect(kind === 'main' ? ctx.pageMetaData : ctx.subPageMetaData.flatMap(pkg => pkg.pages)).toHaveLength(1)
+    expect(kind === 'main'
+      ? ctx.pageMetaData
+      : ctx.subPageMetaData.flatMap(pkg => pkg.pages)).toHaveLength(1)
     if (kind === 'subpackage')
       expect(ctx.pageMetaData).toEqual([])
     expect(isPageFileInDirectories(included, ctx.options)).toBe(true)
@@ -428,7 +582,9 @@ describe('页面排除规则', () => {
     const root = path.join(workspace, 'app')
     const excluded = page(root, 'src/pages/index.vue')
     page(root, 'src/pages/keep.vue')
-    const ctx = await createPages({ exclude: [`${normalizePath(workspace)}/*/src/pages/index.vue`] }, { root })
+    const ctx = await createPages({
+      exclude: [`${normalizePath(workspace)}/*/src/pages/index.vue`],
+    }, { root })
 
     expect(getPageFiles(path.join(root, 'src/pages'), ctx.options)).toEqual(['keep.vue'])
     expect(isPageFileInDirectories(excluded, ctx.options)).toBe(false)
@@ -449,7 +605,9 @@ describe('页面排除规则', () => {
     const root = fixture()
     const excluded = page(root, 'src/pages/a[1].vue')
     const included = page(root, 'src/pages/a1.vue')
-    const ctx = await createPages({ exclude: ['src/pages/a\\[1\\].vue'] }, { root })
+    const ctx = await createPages({
+      exclude: ['src/pages/a\\[1\\].vue'],
+    }, { root })
 
     expect(getPageFiles(path.join(root, 'src/pages'), ctx.options)).toEqual(['a1.vue'])
     expect(isPageFileInDirectories(excluded, ctx.options)).toBe(false)

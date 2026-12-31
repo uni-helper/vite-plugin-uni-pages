@@ -27,7 +27,9 @@ function canonicalTargetPath(target: string): string {
   while (true) {
     try {
       const real = fs.realpathSync.native(current)
-      return normalizePath(missing.length ? path.join(real, ...missing) : real)
+      return normalizePath(missing.length
+        ? path.join(real, ...missing)
+        : real)
     }
     catch (error) {
       // 规范化只影响目标身份；权限等错误由监听发现按不可用处理，不能借此中断生成
@@ -81,7 +83,11 @@ export function resolveWatchTarget(source: string): SourceTarget {
             // 链接与读取之间的删除／改指竞态按悬空目标处理，下一轮刷新会重新解析
             if (!isMissingFsError(error) && !isUnavailableSourceError(error))
               throw error
-            return { target: canonicalTargetPath(path.join(current, ...parts.slice(index + 1))), exists: false, links: [...links] }
+            return {
+              target: canonicalTargetPath(path.join(current, ...parts.slice(index + 1))),
+              exists: false,
+              links: [...links],
+            }
           }
           remaining = path.resolve(path.dirname(current), linkTarget, ...parts.slice(index + 1))
           redirected = true
@@ -91,7 +97,11 @@ export function resolveWatchTarget(source: string): SourceTarget {
       catch (error) {
         if (!isMissingFsError(error) && !isUnavailableSourceError(error))
           throw error
-        return { target: canonicalTargetPath(path.join(current, ...parts.slice(index + 1))), exists: false, links: [...links] }
+        return {
+          target: canonicalTargetPath(path.join(current, ...parts.slice(index + 1))),
+          exists: false,
+          links: [...links],
+        }
       }
     }
     if (!redirected) {
@@ -100,12 +110,18 @@ export function resolveWatchTarget(source: string): SourceTarget {
         target: canonicalTargetPath(current),
         exists: true,
         links: [...links],
-        kind: stat.isDirectory() ? 'directory' : 'file',
+        kind: stat.isDirectory()
+          ? 'directory'
+          : 'file',
         identity: `${stat.dev}:${stat.ino}`,
       }
     }
   }
-  return { target: canonicalTargetPath(remaining), exists: false, links: [...links] }
+  return {
+    target: canonicalTargetPath(remaining),
+    exists: false,
+    links: [...links],
+  }
 }
 
 /**

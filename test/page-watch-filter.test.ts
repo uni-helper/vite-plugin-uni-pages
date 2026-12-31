@@ -44,7 +44,10 @@ describe('页面监听的 Vite 过滤规则', () => {
       ['**/pages/**', '!**/pages/public/**'],
       ['!**/pages/public/**', '**/pages/**'],
       [/\/pages\//, '!**/pages/public/**'],
-      [() => true, '!**/pages/public/**'],
+      [
+        () => true,
+        '!**/pages/public/**',
+      ],
     ]) {
       const ignored = createPageWatchFilter(patterns, root)
       expect(ignored(lexical('src/pages/private/index.vue'))).toBe(true)

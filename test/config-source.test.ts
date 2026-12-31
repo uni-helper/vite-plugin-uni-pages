@@ -20,9 +20,15 @@ function write(file: string, code: string): void {
 const sourceURL = (file: string): string => pathToFileURL(path.join(root, file)).href
 function cacheFiles(): string[] {
   const directory = path.join(root, 'node_modules/.cache/uni-pages')
-  return fs.existsSync(directory) ? fs.readdirSync(directory) : []
+  return fs.existsSync(directory)
+    ? fs.readdirSync(directory)
+    : []
 }
-const load = (source: Partial<ConfigSource> = {}) => new PagesConfigLoader(root).load([{ files: 'pages.config.ts', extensions: [], ...source }])
+function load(source: Partial<ConfigSource> = {}) {
+  return new PagesConfigLoader(root).load([
+    { files: 'pages.config.ts', extensions: [], ...source },
+  ])
+}
 
 beforeEach(() => {
   root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'uni-pages-config-source-')))
@@ -40,12 +46,18 @@ describe('配置模块的源位置', () => {
     }`
     write('nested/module.ts', code)
     write('pages.config.ts', `import nested from './nested/module.ts'; ${code.replace('export default', 'const entry =')}; export default { entry, nested }`)
-    for (const [directory, value] of [['', 'entry'], ['nested', 'nested']]) {
+    for (const [directory, value] of [
+      ['', 'entry'],
+      ['nested', 'nested'],
+    ]) {
       write(path.join(directory, 'runtime.cjs'), `module.exports = '${value}'`)
       write(path.join(directory, 'literal.cjs'), `module.exports = '${value}-literal'`)
     }
     const result = await load()
-    for (const [directory, name, file] of [['', 'entry', 'pages.config.ts'], ['nested', 'nested', 'nested/module.ts']]) {
+    for (const [directory, name, file] of [
+      ['', 'entry', 'pages.config.ts'],
+      ['nested', 'nested', 'nested/module.ts'],
+    ]) {
       expect((result.config as any)[name]).toEqual({
         required: name,
         resolved: path.join(root, directory, 'runtime.cjs'),
@@ -60,16 +72,32 @@ describe('配置模块的源位置', () => {
         literalImport: `${name}-literal`,
       })
     }
-    expect(result.dependencies.map(file => normalizePath(path.relative(root, file))).sort()).toEqual(['literal.cjs', 'nested/literal.cjs', 'nested/module.ts', 'pages.config.ts'])
+    expect(result.dependencies.map(file => normalizePath(path.relative(root, file))).sort()).toEqual([
+      'literal.cjs',
+      'nested/literal.cjs',
+      'nested/module.ts',
+      'pages.config.ts',
+    ])
     expect(cacheFiles()).toEqual([])
   })
 
   it('计算式包加载和 #imports 按各模块的条件导出解析', async () => {
-    for (const [directory, value] of [['', 'entry'], ['nested', 'nested']]) {
-      write(path.join(directory, 'package.json'), JSON.stringify({ type: 'module', imports: { '#local': { import: './local.mjs', require: './local.cjs' } } }))
+    for (const [directory, value] of [
+      ['', 'entry'],
+      ['nested', 'nested'],
+    ]) {
+      write(path.join(directory, 'package.json'), JSON.stringify({
+        type: 'module',
+        imports: {
+          '#local': { import: './local.mjs', require: './local.cjs' },
+        },
+      }))
       write(path.join(directory, 'local.mjs'), `export default '${value}-local-import'`)
       write(path.join(directory, 'local.cjs'), `module.exports = '${value}-local-require'`)
-      write(path.join(directory, 'node_modules/conditional/package.json'), JSON.stringify({ type: 'module', exports: { import: './import.mjs', require: './require.cjs' } }))
+      write(path.join(directory, 'node_modules/conditional/package.json'), JSON.stringify({
+        type: 'module',
+        exports: { import: './import.mjs', require: './require.cjs' },
+      }))
       write(path.join(directory, 'node_modules/conditional/import.mjs'), `export default '${value}-import'`)
       write(path.join(directory, 'node_modules/conditional/require.cjs'), `module.exports = '${value}-require'`)
     }
@@ -77,7 +105,10 @@ describe('配置模块的源位置', () => {
     write('nested/module.ts', code)
     write('pages.config.ts', `import nested from './nested/module.ts'; ${code.replace('export default', 'const entry =')}; export default { entry, nested }`)
     const result = await load()
-    for (const [directory, name] of [['', 'entry'], ['nested', 'nested']]) {
+    for (const [directory, name] of [
+      ['', 'entry'],
+      ['nested', 'nested'],
+    ]) {
       expect((result.config as any)[name]).toEqual([
         `${name}-require`,
         `${name}-import`,
@@ -105,7 +136,9 @@ describe('配置模块的源位置', () => {
       fs.symlinkSync(shared, path.join(app, 'node_modules/shared-config'), 'junction')
       fs.writeFileSync(path.join(app, 'pages.config.ts'), `import shared from 'shared-config'; export default shared`)
 
-      const result = await new PagesConfigLoader(app).load([{ files: 'pages.config.ts', extensions: [] }])
+      const result = await new PagesConfigLoader(app).load([
+        { files: 'pages.config.ts', extensions: [] },
+      ])
       expect(result.config).toEqual({
         required: 'shared',
         imported: 'shared',
@@ -153,8 +186,20 @@ describe('配置模块的源位置', () => {
     write('literal.cjs', `module.exports = 'literal-after'`)
     write('glob/a.cjs', `module.exports = 'glob-after'`)
     const second = await load()
-    expect(first.config).toEqual({ cjs: 'runtime-before', esm: 'esm-before', literal: 'literal-before', globRequire: 'glob-before', globImport: 'glob-before' })
-    expect(second.config).toEqual({ cjs: 'runtime-before', esm: 'esm-before', literal: 'literal-after', globRequire: 'glob-after', globImport: 'glob-after' })
+    expect(first.config).toEqual({
+      cjs: 'runtime-before',
+      esm: 'esm-before',
+      literal: 'literal-before',
+      globRequire: 'glob-before',
+      globImport: 'glob-before',
+    })
+    expect(second.config).toEqual({
+      cjs: 'runtime-before',
+      esm: 'esm-before',
+      literal: 'literal-after',
+      globRequire: 'glob-after',
+      globImport: 'glob-after',
+    })
     expect(second.dependencies.map(file => normalizePath(path.relative(root, file))).sort()).toEqual(['glob/a.cjs', 'literal.cjs', 'pages.config.ts'])
   })
 
@@ -163,7 +208,12 @@ describe('配置模块的源位置', () => {
     write('pages.config.ts', `const target = { toString: () => './data.json' }; const options = { with: { type: 'json' } };
       const missing = 'unavailable-package'; const pending = import(missing); const symbol = import(Symbol('invalid'));
       export default { resolved: import.meta.resolve(target), value: (await import(target, options)).default.value, missing: await pending.then(() => false, () => true), symbol: await symbol.then(() => false, error => error instanceof TypeError) }`)
-    expect((await load()).config).toEqual({ resolved: sourceURL('data.json'), value: 42, missing: true, symbol: true })
+    expect((await load()).config).toEqual({
+      resolved: sourceURL('data.json'),
+      value: 42,
+      missing: true,
+      symbol: true,
+    })
   })
 
   it('转换后的错误堆栈仍指向原始 TypeScript 行号', async () => {
@@ -178,15 +228,24 @@ export default {}`
     write('pages.config.ts', code)
     write('runtime.mjs', await configRuntimeSource({}))
     write('compiled.mjs', (await transformConfigSource(code, source, pathToFileURL(runtime).href)).code)
-    const stack = execFileSync(process.execPath, ['--enable-source-maps', '--input-type=module', '-e', `try { await import(${JSON.stringify(sourceURL('compiled.mjs'))}) } catch (error) { console.log(error.stack) }`], { encoding: 'utf8' })
+    const stack = execFileSync(process.execPath, [
+      '--enable-source-maps',
+      '--input-type=module',
+      '-e',
+      `try { await import(${JSON.stringify(sourceURL('compiled.mjs'))}) } catch (error) { console.log(error.stack) }`,
+    ], { encoding: 'utf8' })
     expect(normalizePath(stack)).toContain(`${normalizePath(source)}:5:`)
   })
 
   it('计算式缺失目标不扩展自动恢复集合', async () => {
     write('pages.config.ts', `const target = './missing.cjs'; export default require(target)`)
     const loader = new PagesConfigLoader(root)
-    await expect(loader.load([{ files: 'pages.config.ts', extensions: [] }])).rejects.toThrow()
-    expect([...loader.recoveryPaths]).toEqual([normalizePath(path.join(root, 'pages.config.ts'))])
+    await expect(loader.load([
+      { files: 'pages.config.ts', extensions: [] },
+    ])).rejects.toThrow()
+    expect([...loader.recoveryPaths]).toEqual([
+      normalizePath(path.join(root, 'pages.config.ts')),
+    ])
     expect([...loader.recoveryCandidates]).toEqual([])
     expect([...loader.recoveryDirectories]).toEqual([])
     expect(cacheFiles()).toEqual([])
@@ -207,7 +266,12 @@ describe('transform 与产物隔离', () => {
       expect(config.globalStyle.navigationBarTitleText).toBe('transformed')
       expect(config.filename).toBe(path.join(root, file))
       expect(fs.readFileSync(path.join(root, `__unconfig_${file}`), 'utf8')).toBe('real-neighbor')
-      expect(fs.readdirSync(root).sort()).toEqual([`__unconfig_${file}`, 'node_modules', 'package.json', file].sort())
+      expect(fs.readdirSync(root).sort()).toEqual([
+        `__unconfig_${file}`,
+        'node_modules',
+        'package.json',
+        file,
+      ].sort())
       return config
     })
     await load({ files: file, transform, rewrite })
@@ -220,14 +284,24 @@ describe('transform 与产物隔离', () => {
 
   it.each(['json', 'auto'] as const)('%s parser 使用转换后的 JSON，空转换结果沿用原内容', async (parser) => {
     write('pages.config.ts', '{"value":"original"}')
-    expect((await load({ parser, transform: code => code.replace('original', 'transformed') })).config).toEqual({ value: 'transformed' })
-    expect((await load({ parser, transform: () => '' })).config).toEqual({ value: 'original' })
+    expect((await load({
+      parser,
+      transform: code => code.replace('original', 'transformed'),
+    })).config).toEqual({ value: 'transformed' })
+    expect((await load({
+      parser,
+      transform: () => '',
+    })).config).toEqual({ value: 'original' })
     expect(cacheFiles()).toEqual([])
   })
 
   it('import parser 仍能加载 JSON 入口', async () => {
     write('pages.config.json', '{"value":"original"}')
-    expect((await load({ files: 'pages.config.json', parser: 'import', transform: code => code.replace('original', 'transformed') })).config).toEqual({ value: 'transformed' })
+    expect((await load({
+      files: 'pages.config.json',
+      parser: 'import',
+      transform: code => code.replace('original', 'transformed'),
+    })).config).toEqual({ value: 'transformed' })
   })
 
   it('自定义 parser 读取原入口和原内容，transform → parser → rewrite 各一次', async () => {
@@ -257,16 +331,35 @@ describe('transform 与产物隔离', () => {
     expect(calls).toEqual(['transform', 'parser', 'rewrite'])
   })
 
-  it.each(['transform', 'json', 'compile', 'evaluate', 'parser', 'rewrite'])('%s 失败不遗留产物或改动真实邻接文件', async (stage) => {
+  it.each([
+    'transform',
+    'json',
+    'compile',
+    'evaluate',
+    'parser',
+    'rewrite',
+  ])('%s 失败不遗留产物或改动真实邻接文件', async (stage) => {
     write('pages.config.ts', 'export default {}')
     write('__unconfig_pages.config.ts', 'real-neighbor')
     const fail = (): never => {
       throw new Error('failure')
     }
     const source: Partial<ConfigSource> = {
-      transform: stage === 'transform' ? fail : () => stage === 'compile' ? 'export default (' : stage === 'evaluate' ? `throw new Error('failure'); export default {}` : 'export default {}',
-      parser: stage === 'parser' ? fail : stage === 'json' ? 'json' : 'import',
-      rewrite: stage === 'rewrite' ? fail : undefined,
+      transform: stage === 'transform'
+        ? fail
+        : () => stage === 'compile'
+            ? 'export default ('
+            : stage === 'evaluate'
+              ? `throw new Error('failure'); export default {}`
+              : 'export default {}',
+      parser: stage === 'parser'
+        ? fail
+        : stage === 'json'
+          ? 'json'
+          : 'import',
+      rewrite: stage === 'rewrite'
+        ? fail
+        : undefined,
     }
     await expect(load(source)).rejects.toThrow()
     expect(cacheFiles()).toEqual([])
@@ -280,20 +373,31 @@ describe('transform 与产物隔离', () => {
     write('pages.config.ts', `const target = './runtime.cjs'; export default { value: (await import(target)).default }`)
     const result = await load()
     expect(result.config).toEqual({ value: 'runtime' })
-    expect(result.dependencies).toEqual([normalizePath(path.join(root, 'pages.config.ts'))])
+    expect(result.dependencies).toEqual([
+      normalizePath(path.join(root, 'pages.config.ts')),
+    ])
     expect(cacheFiles()).toEqual([])
     write('pages.config.ts', `const target = './missing.cjs'; export default await import(target)`)
     const loader = new PagesConfigLoader(root)
-    await expect(loader.load([{ files: 'pages.config.ts', extensions: [] }])).rejects.toThrow()
-    expect([...loader.recoveryPaths]).toEqual([normalizePath(path.join(root, 'pages.config.ts'))])
+    await expect(loader.load([
+      { files: 'pages.config.ts', extensions: [] },
+    ])).rejects.toThrow()
+    expect([...loader.recoveryPaths]).toEqual([
+      normalizePath(path.join(root, 'pages.config.ts')),
+    ])
     expect([...loader.recoveryCandidates]).toEqual([])
     expect(cacheFiles()).toEqual([])
   })
 
   it('独立 loader 并行加载同一入口时转换内容和清理互不干扰', async () => {
     write('pages.config.ts', 'export default {}')
-    const loads = ['first', 'second'].map(value => load({ transform: () => `await new Promise(resolve => setTimeout(resolve, 20)); export default { value: '${value}' }` }))
-    expect((await Promise.all(loads)).map(result => result.config)).toEqual([{ value: 'first' }, { value: 'second' }])
+    const loads = ['first', 'second'].map(value => load({
+      transform: () => `await new Promise(resolve => setTimeout(resolve, 20)); export default { value: '${value}' }`,
+    }))
+    expect((await Promise.all(loads)).map(result => result.config)).toEqual([
+      { value: 'first' },
+      { value: 'second' },
+    ])
     expect(cacheFiles()).toEqual([])
     expect(fs.readdirSync(root).sort()).toEqual(['node_modules', 'package.json', 'pages.config.ts'])
   })
@@ -309,16 +413,24 @@ describe('配置模块的 import.meta.env', () => {
     }`)
     const loader = new PagesConfigLoader(root)
     loader.setEnv(env)
-    const result = await loader.load([{ files: 'pages.config.ts', extensions: [] }])
+    const result = await loader.load([
+      { files: 'pages.config.ts', extensions: [] },
+    ])
     expect(result.config).toEqual({
       globalStyle: { navigationBarTitleText: 'https://example.test' },
-      meta: { same: true, keys: ['MODE', 'VITE_BASE'], mode: 'staging' },
+      meta: {
+        same: true,
+        keys: ['MODE', 'VITE_BASE'],
+        mode: 'staging',
+      },
     })
   })
 
   it('setEnv 替换后重新加载读到新值', async () => {
     write('pages.config.ts', `export default { globalStyle: { navigationBarTitleText: import.meta.env.MODE } }`)
-    const source = [{ files: 'pages.config.ts', extensions: [] }]
+    const source = [
+      { files: 'pages.config.ts', extensions: [] },
+    ]
     const loader = new PagesConfigLoader(root)
     loader.setEnv({ MODE: 'first' })
     expect((await loader.load(source)).config.globalStyle?.navigationBarTitleText).toBe('first')
@@ -331,7 +443,9 @@ describe('配置模块的 import.meta.env', () => {
     vi.stubEnv('VITE_FALLBACK_TITLE', title)
     try {
       write('pages.config.ts', 'export default { globalStyle: { navigationBarTitleText: import.meta.env.VITE_FALLBACK_TITLE + ":" + typeof import.meta.env.DEV + ":" + import.meta.env.BASE_URL } }')
-      const result = await new PagesConfigLoader(root).load([{ files: 'pages.config.ts', extensions: [] }])
+      const result = await new PagesConfigLoader(root).load([
+        { files: 'pages.config.ts', extensions: [] },
+      ])
       expect(result.config.globalStyle?.navigationBarTitleText).toBe(`${title}:boolean:/`)
     }
     finally {
@@ -345,7 +459,9 @@ describe('配置模块拿不到的 import.meta 成员', () => {
     const warn = vi.fn()
     write('src/utils/glob.ts', `export const pages = typeof import.meta.glob === 'function' ? 'available' : 'unavailable'`)
     write('pages.config.ts', `import { pages } from './src/utils/glob.ts'; export default { globalStyle: { navigationBarTitleText: pages } }`)
-    const source = [{ files: 'pages.config.ts', extensions: [] }]
+    const source = [
+      { files: 'pages.config.ts', extensions: [] },
+    ]
     const loader = new PagesConfigLoader(root, warn)
     expect((await loader.load(source)).config.globalStyle?.navigationBarTitleText).toBe('unavailable')
     expect((await loader.load(source)).config.globalStyle?.navigationBarTitleText).toBe('unavailable')
@@ -359,8 +475,14 @@ describe('配置模块拿不到的 import.meta 成员', () => {
     const warn = vi.fn()
     write('src/utils/meta.ts', `export const info = { url: import.meta.url, env: typeof import.meta.env, hot: typeof import.meta.hot }`)
     write('pages.config.ts', `import { info } from './src/utils/meta.ts'; export default { globalStyle: { navigationBarTitleText: JSON.stringify(info) } }`)
-    const result = await new PagesConfigLoader(root, warn).load([{ files: 'pages.config.ts', extensions: [] }])
-    expect(JSON.parse(result.config.globalStyle?.navigationBarTitleText as string)).toEqual({ url: sourceURL('src/utils/meta.ts'), env: 'object', hot: 'undefined' })
+    const result = await new PagesConfigLoader(root, warn).load([
+      { files: 'pages.config.ts', extensions: [] },
+    ])
+    expect(JSON.parse(result.config.globalStyle?.navigationBarTitleText as string)).toEqual({
+      url: sourceURL('src/utils/meta.ts'),
+      env: 'object',
+      hot: 'undefined',
+    })
     expect(warn).toHaveBeenCalledOnce()
     expect(warn.mock.calls[0][0]).toContain('src/utils/meta.ts:1:')
     expect(warn.mock.calls[0][0]).toContain('import.meta.hot')
@@ -421,7 +543,9 @@ describe('拿不到的成员提示的出口', () => {
     const warn = vi.fn()
     write('src/utils/boom.ts', `export const pages = typeof import.meta.glob === 'function' ? 'available' : 'unavailable'; throw new Error('boom')`)
     write('pages.config.ts', `import './src/utils/boom.ts'; export default {}`)
-    await expect(new PagesConfigLoader(root, warn).load([{ files: 'pages.config.ts', extensions: [] }])).rejects.toThrow('boom')
+    await expect(new PagesConfigLoader(root, warn).load([
+      { files: 'pages.config.ts', extensions: [] },
+    ])).rejects.toThrow('boom')
     expect(warn).toHaveBeenCalledOnce()
     expect(warn.mock.calls[0][0]).toContain('src/utils/boom.ts:1:')
   })

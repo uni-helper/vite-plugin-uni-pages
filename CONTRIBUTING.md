@@ -122,7 +122,9 @@ import { createFixture } from './helpers/fixture'
 
 const fixture = createFixture('uni-pages-feature-')
 fixture.writeConfig()
-fixture.writePage('src/pages/index.vue', { style: { navigationBarTitleText: '首页' } })
+fixture.writePage('src/pages/index.vue', {
+  style: { navigationBarTitleText: '首页' }
+})
 const ctx = fixture.context({ dir: 'src/pages', outDir: 'src' })
 await ctx.updatePagesJSON()
 expect(fixture.pagesJson(ctx).pages?.[0]?.path).toBe('pages/index')

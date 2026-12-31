@@ -44,7 +44,9 @@ function deepMerge(base: Record<string, any>, partial: Record<string, any>): Rec
 }
 
 function toPlatforms(platform: string | string[]): string[] {
-  return Array.isArray(platform) ? platform : [platform]
+  return Array.isArray(platform)
+    ? platform
+    : [platform]
 }
 
 /** uni-app 生态中同一浏览器目标的平台标识别名 */
@@ -81,13 +83,21 @@ export class DefineConditional {
 
   /** 仅在给定平台应用 `partial` */
   ifdef(platform: string | string[], partial: Record<string, any>): this {
-    this.branches.push({ condition: 'ifdef', platforms: toPlatforms(platform), partial })
+    this.branches.push({
+      condition: 'ifdef',
+      platforms: toPlatforms(platform),
+      partial,
+    })
     return this
   }
 
   /** 在除给定平台之外的所有平台应用 `partial` */
   ifndef(platform: string | string[], partial: Record<string, any>): this {
-    this.branches.push({ condition: 'ifndef', platforms: toPlatforms(platform), partial })
+    this.branches.push({
+      condition: 'ifndef',
+      platforms: toPlatforms(platform),
+      partial,
+    })
     return this
   }
 

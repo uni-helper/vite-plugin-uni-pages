@@ -20,7 +20,12 @@ export function createPagesSnapshot(input: PagesSnapshot): PagesSnapshot {
     pages: [...input.pages],
     subPackages: [...input.subPackages],
     tabBar: input.tabBar
-      ? { ...input.tabBar, list: input.tabBar.list ? [...input.tabBar.list] : undefined }
+      ? {
+          ...input.tabBar,
+          list: input.tabBar.list
+            ? [...input.tabBar.list]
+            : undefined,
+        }
       : undefined,
     globConfig: input.globConfig,
     homePath: input.homePath,

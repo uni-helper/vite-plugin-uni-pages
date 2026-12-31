@@ -17,10 +17,15 @@ async function start(watch: ServerOptions['watch'], external = false, config: Pi
     fs.mkdirSync(fixture.path('pages'))
   }
   fixture.writeConfig()
-  fixture.writePage('pages/index.vue', { style: { navigationBarTitleText: '初始' } })
+  fixture.writePage('pages/index.vue', {
+    style: { navigationBarTitleText: '初始' },
+  })
   const context = fixture.context({ dir: 'pages', outDir: '.', dts: false })
   await context.updatePagesJSON()
-  const server = await fixture.vite(context, { ...config, server: { watch } })
+  const server = await fixture.vite(context, {
+    ...config,
+    server: { watch },
+  })
   return { context, fixture, server }
 }
 
@@ -49,7 +54,9 @@ it('vite polling 后端及间隔同时用于页面内容和恢复入口', async 
   await fixture.ready(context, server)
   await fixture.settle(context)
 
-  fixture.writePage('pages/index.vue', { style: { navigationBarTitleText: '更新' } })
+  fixture.writePage('pages/index.vue', {
+    style: { navigationBarTitleText: '更新' },
+  })
 
   await vi.waitFor(() => output(fixture, context, '更新'), { timeout: 10000 })
 })
@@ -59,14 +66,19 @@ it('vite 关闭监听时不创建页面内容或恢复入口订阅', async () =>
   expect(fixture.watcher(context)).toBeUndefined()
   expect(fixture.watchState(context).recoveryPaths).toHaveLength(0)
   const before = fixture.read('pages.json')
-  fixture.writePage('pages/index.vue', { style: { navigationBarTitleText: '更新' } })
+  fixture.writePage('pages/index.vue', {
+    style: { navigationBarTitleText: '更新' },
+  })
   await new Promise(resolve => setTimeout(resolve, 200))
   expect(fixture.read('pages.json')).toBe(before)
 })
 
 it.each([
   ['glob', '**/pages/**'],
-  ['函数', (file: string, stats?: fs.Stats) => normalizePath(file).endsWith('/pages') && !!stats?.isDirectory()],
+  [
+    '函数',
+    (file: string, stats?: fs.Stats) => normalizePath(file).endsWith('/pages') && !!stats?.isDirectory(),
+  ],
 ] as const)('vite ignored %s 同时约束符号链接目标内容与恢复入口', async (_kind, ignored) => {
   const { context, fixture, server } = await start({ ignored }, true)
   expect(fixture.watcher(context)).toBeUndefined()
@@ -82,7 +94,10 @@ it.each([
 })
 
 it('保留 Vite 默认的输出目录和缓存目录过滤', async () => {
-  const { context, fixture, server } = await start(undefined, false, { cacheDir: 'pages/cache', build: { outDir: 'pages/output' } })
+  const { context, fixture, server } = await start(undefined, false, {
+    cacheDir: 'pages/cache',
+    build: { outDir: 'pages/output' },
+  })
   const ignoredDirectories = ['pages/output', 'pages/cache'].map(directory => fixture.path(directory))
   for (const directory of ignoredDirectories)
     fixture.writePage(path.relative(fixture.root, path.join(directory, 'ignored.vue')))

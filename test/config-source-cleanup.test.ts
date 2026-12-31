@@ -12,7 +12,11 @@ vi.mock('node:fs/promises', async (importOriginal) => {
 })
 
 let root: string
-const load = (loader: PagesConfigLoader) => loader.load([{ files: 'pages.config.ts', extensions: [] }])
+function load(loader: PagesConfigLoader) {
+  return loader.load([
+    { files: 'pages.config.ts', extensions: [] },
+  ])
+}
 const cacheEntries = (): string[] => fs.readdirSync(path.join(root, 'node_modules/.cache/uni-pages'))
 
 beforeEach(() => {
@@ -33,12 +37,16 @@ describe('配置加载目录清理失败', () => {
     remove.mockRejectedValueOnce(new Error('cleanup failed'))
     const loader = new PagesConfigLoader(root)
     await expect(load(loader)).resolves.toMatchObject({
-      config: { globalStyle: { navigationBarTitleText: 'loaded' } },
+      config: {
+        globalStyle: { navigationBarTitleText: 'loaded' },
+      },
     })
     // 清理失败时目录保留；残留的 load-* 只属于上一轮，不能复用或覆盖
     expect(cacheEntries()).toHaveLength(1)
     await expect(load(loader)).resolves.toMatchObject({
-      config: { globalStyle: { navigationBarTitleText: 'loaded' } },
+      config: {
+        globalStyle: { navigationBarTitleText: 'loaded' },
+      },
     })
     expect(cacheEntries()).toHaveLength(2)
   })
@@ -48,7 +56,9 @@ describe('配置加载目录清理失败', () => {
     remove.mockRejectedValueOnce(new Error('cleanup failed'))
     const loader = new PagesConfigLoader(root)
     await expect(load(loader)).rejects.toThrow('config failed')
-    expect([...loader.recoveryPaths]).toEqual([normalizeConfigPath(path.join(root, 'pages.config.ts'), root)])
+    expect([...loader.recoveryPaths]).toEqual([
+      normalizeConfigPath(path.join(root, 'pages.config.ts'), root),
+    ])
     expect(cacheEntries()).toHaveLength(1)
   })
 })
@@ -82,7 +92,11 @@ describe('配置临时文件由加载器统一清理', () => {
     }
     else {
       expect(result.error).toBeUndefined()
-      expect(result.value).toMatchObject({ config: { globalStyle: { navigationBarTitleText: 'loaded' } } })
+      expect(result.value).toMatchObject({
+        config: {
+          globalStyle: { navigationBarTitleText: 'loaded' },
+        },
+      })
     }
   })
 })

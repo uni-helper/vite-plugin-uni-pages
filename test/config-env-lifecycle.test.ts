@@ -20,7 +20,9 @@ function deferred() {
 
 function close(pages: UniPagesPlugin): Promise<void> {
   const hook = pages.closeBundle!
-  const handler = typeof hook === 'function' ? hook : hook.handler
+  const handler = typeof hook === 'function'
+    ? hook
+    : hook.handler
   return Promise.resolve(handler.call({} as never))
 }
 
@@ -46,7 +48,13 @@ function config(root: string, pages: UniPagesPlugin, mode = 'staging'): InlineCo
     configFile: false,
     logLevel: 'silent',
     plugins: [pages],
-    build: { write: false, lib: { entry: path.join(root, 'entry.js'), formats: ['es'] } },
+    build: {
+      write: false,
+      lib: {
+        entry: path.join(root, 'entry.js'),
+        formats: ['es'],
+      },
+    },
   }
 }
 
@@ -88,13 +96,20 @@ it('prepare 成功后 define 生成失败仍保留参数约束，并允许修正
 
   await expect(build({
     ...config(root, pages),
-    define: { 'import.meta.env.VITE_TITLE': JSON.stringify('') },
+    define: {
+      'import.meta.env.VITE_TITLE': JSON.stringify(''),
+    },
   })).rejects.toThrow('页面标题不能为空')
-  await expect(pages.prepare({ root: path.dirname(root), platformSuffix: false })).rejects.toThrow('root does not match')
+  await expect(pages.prepare({
+    root: path.dirname(root),
+    platformSuffix: false,
+  })).rejects.toThrow('root does not match')
 
   await build({
     ...config(root, pages),
-    define: { 'import.meta.env.VITE_TITLE': JSON.stringify('retry-with-define') },
+    define: {
+      'import.meta.env.VITE_TITLE': JSON.stringify('retry-with-define'),
+    },
   })
   expect(title(root)).toBe('retry-with-define')
 })
@@ -126,7 +141,10 @@ it('接管时保留进行中 prepare 的原始失败，释放后可以重试', a
   await entered.promise
   const building = build({
     ...config(root, pages),
-    plugins: [pages, { name: 'observe-config-takeover', configResolved: taken.resolve }],
+    plugins: [
+      pages,
+      { name: 'observe-config-takeover', configResolved: taken.resolve },
+    ],
   }).catch(error => error)
   try {
     await taken.promise
@@ -170,7 +188,10 @@ it('等待进行中的 prepare 完成后，再以 Vite 环境重新生成', asyn
   await entered.promise
   const building = build({
     ...config(root, pages),
-    plugins: [pages, { name: 'observe-config-takeover', configResolved: taken.resolve }],
+    plugins: [
+      pages,
+      { name: 'observe-config-takeover', configResolved: taken.resolve },
+    ],
   })
   try {
     await taken.promise
@@ -212,7 +233,10 @@ it.each([1, 2])('第 %i 轮配置加载期间关闭，会等待当前生成结�
     await preparing
   const building = build({
     ...config(root, pages),
-    plugins: [pages, { name: 'observe-config-takeover', configResolved: taken.resolve }],
+    plugins: [
+      pages,
+      { name: 'observe-config-takeover', configResolved: taken.resolve },
+    ],
   }).catch(error => error)
   await taken.promise
   await entered.promise

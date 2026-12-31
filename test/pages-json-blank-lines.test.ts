@@ -91,7 +91,12 @@ describe('pages.json with blank lines (comment-json v5 BlankLine tokens)', () =>
 
   it('merges without crashing and keeps other platforms\' entries', async () => {
     const ctx = new PageContext(
-      { dir: 'src/pages', outDir: 'src', homePage: 'pages/index', dts: false },
+      {
+        dir: 'src/pages',
+        outDir: 'src',
+        homePage: 'pages/index',
+        dts: false,
+      },
       tmpDir,
       'mp-weixin',
     )

@@ -7,8 +7,24 @@ import { describe, expect, it, vi } from 'vitest'
 import { createFixture } from './helpers/fixture'
 
 const scopes = [
-  { name: '主包', options: { dir: 'src/pages' }, file: 'src/pages/index.vue', route: 'pages/index', sub: false },
-  { name: '分包', options: { subPackages: [{ dir: 'src/pkg/pages', root: 'pkg' }] }, file: 'src/pkg/pages/index.vue', route: 'pages/index', sub: true },
+  {
+    name: '主包',
+    options: { dir: 'src/pages' },
+    file: 'src/pages/index.vue',
+    route: 'pages/index',
+    sub: false,
+  },
+  {
+    name: '分包',
+    options: {
+      subPackages: [
+        { dir: 'src/pkg/pages', root: 'pkg' },
+      ],
+    },
+    file: 'src/pkg/pages/index.vue',
+    route: 'pages/index',
+    sub: true,
+  },
 ] satisfies { name: string, options: UserOptions, file: string, route: string, sub: boolean }[]
 
 function macro(title: string): string {
@@ -20,15 +36,23 @@ async function setup(scope: { options: UserOptions, file: string }, definition =
   workspace.writePage(scope.file, definition)
   const ctx = workspace.context({ ...scope.options, dts })
   await ctx.updatePagesJSON()
-  return { ctx, file: normalizePath(workspace.path(scope.file)), workspace }
+  return {
+    ctx,
+    file: normalizePath(workspace.path(scope.file)),
+    workspace,
+  }
 }
 
 function pages(ctx: PageContext, sub: boolean) {
-  return sub ? ctx.subPageMetaData[0]?.pages ?? [] : ctx.pageMetaData
+  return sub
+    ? ctx.subPageMetaData[0]?.pages ?? []
+    : ctx.pageMetaData
 }
 
 function tabBar(ctx: PageContext, file: string) {
-  const page = ctx.pages.get(file) ?? [...ctx.subPages.values()].map(pageMap => pageMap.get(file)).find(Boolean)
+  const page = ctx.pages.get(file) ?? [
+    ...ctx.subPages.values(),
+  ].map(pageMap => pageMap.get(file)).find(Boolean)
   return page?.getTabBar()
 }
 
@@ -36,7 +60,12 @@ it('重叠主分包的 skipped 候选在增量更新时共同刷新，保持分�
   const workspace = createFixture('uni-pages-content-refresh-')
   const file = normalizePath(workspace.path('src/pages/index.vue'))
   workspace.writePage('src/pages/index.vue', 'definePage(null)')
-  const ctx = workspace.context({ dir: 'src/pages', subPackages: [{ dir: 'src/pages', root: 'pages' }] })
+  const ctx = workspace.context({
+    dir: 'src/pages',
+    subPackages: [
+      { dir: 'src/pages', root: 'pages' },
+    ],
+  })
   await ctx.updatePagesJSON()
   expect(ctx.pageMetaData).toEqual([])
   expect(ctx.subPageMetaData).toEqual([])
@@ -45,10 +74,17 @@ it('重叠主分包的 skipped 候选在增量更新时共同刷新，保持分�
   await ctx.updatePagesJSON(file)
 
   expect(ctx.pageMetaData).toEqual([])
-  expect(ctx.subPageMetaData).toMatchObject([{
-    root: 'pages',
-    pages: [{ path: 'index', style: { navigationBarTitleText: '重新启用' } }],
-  }])
+  expect(ctx.subPageMetaData).toMatchObject([
+    {
+      root: 'pages',
+      pages: [
+        {
+          path: 'index',
+          style: { navigationBarTitleText: '重新启用' },
+        },
+      ],
+    },
+  ])
 })
 
 it('onBeforeScanPages 新建的 glob 目录参与同一轮扫描', async () => {
@@ -66,13 +102,18 @@ it('onBeforeScanPages 新建的 glob 目录参与同一轮扫描', async () => {
 it('增量更新切换首页时，旧的首页标记不会留在读取快照里', async () => {
   const workspace = createFixture('uni-pages-content-refresh-')
   workspace.writePage('src/pages/index.vue')
-  workspace.writePage('src/pages/about.vue', { style: { navigationBarTitleText: '关于' } })
+  workspace.writePage('src/pages/about.vue', {
+    style: { navigationBarTitleText: '关于' },
+  })
   const ctx = workspace.context({ dir: 'src/pages', outDir: 'src' })
   await ctx.updatePagesJSON()
   expect(workspace.pagesJson(ctx).pages?.map(page => page.path)).toEqual(['pages/index', 'pages/about'])
 
   const about = normalizePath(workspace.path('src/pages/about.vue'))
-  workspace.writePage('src/pages/about.vue', { type: 'home', style: { navigationBarTitleText: '关于' } })
+  workspace.writePage('src/pages/about.vue', {
+    type: 'home',
+    style: { navigationBarTitleText: '关于' },
+  })
   await ctx.updatePagesJSON(about)
 
   expect(workspace.pagesJson(ctx).pages?.map(page => page.path)).toEqual(['pages/about', 'pages/index'])
@@ -87,7 +128,12 @@ describe.each(scopes)('$name 页面内容刷新', (scope) => {
     workspace.writePage(scope.file, macro('文件重建'))
     await ctx.updatePagesJSON()
 
-    expect(pages(ctx, scope.sub)).toMatchObject([{ path: scope.route, style: { navigationBarTitleText: '文件重建' } }])
+    expect(pages(ctx, scope.sub)).toMatchObject([
+      {
+        path: scope.route,
+        style: { navigationBarTitleText: '文件重建' },
+      },
+    ])
     expect((await tabBar(ctx, file))?.text).toBe('文件重建')
   })
 
@@ -98,7 +144,12 @@ describe.each(scopes)('$name 页面内容刷新', (scope) => {
     workspace.writePage(scope.file, macro('目录重建'))
     await ctx.updatePagesJSON()
 
-    expect(pages(ctx, scope.sub)).toMatchObject([{ path: scope.route, style: { navigationBarTitleText: '目录重建' } }])
+    expect(pages(ctx, scope.sub)).toMatchObject([
+      {
+        path: scope.route,
+        style: { navigationBarTitleText: '目录重建' },
+      },
+    ])
   })
 
   it('缺失期间已经扫描的页面重建后恢复', async () => {
@@ -111,7 +162,12 @@ describe.each(scopes)('$name 页面内容刷新', (scope) => {
     workspace.writePage(scope.file, macro('缺失后恢复'))
     await ctx.updatePagesJSON()
 
-    expect(pages(ctx, scope.sub)).toMatchObject([{ path: scope.route, style: { navigationBarTitleText: '缺失后恢复' } }])
+    expect(pages(ctx, scope.sub)).toMatchObject([
+      {
+        path: scope.route,
+        style: { navigationBarTitleText: '缺失后恢复' },
+      },
+    ])
   })
 
   it('ready 补扫读取已有页面的新内容', async () => {
@@ -124,7 +180,12 @@ describe.each(scopes)('$name 页面内容刷新', (scope) => {
     expect(update).toHaveBeenCalledOnce()
     await watch.settle()
 
-    expect(pages(ctx, scope.sub)).toMatchObject([{ path: scope.route, style: { navigationBarTitleText: '就绪前修改' } }])
+    expect(pages(ctx, scope.sub)).toMatchObject([
+      {
+        path: scope.route,
+        style: { navigationBarTitleText: '就绪前修改' },
+      },
+    ])
   })
 
   it('ready 补扫同步更新 pages.json、虚拟模块与导航声明的页面路径', async () => {
@@ -151,7 +212,9 @@ describe.each(scopes)('$name 页面内容刷新', (scope) => {
       ]
       expect(routes).toEqual([current])
     }
-    const declared = [...fs.readFileSync(declarationPath, 'utf8').matchAll(/"\/([^"\n]+)"/g)].map(match => match[1])
+    const declared = [
+      ...fs.readFileSync(declarationPath, 'utf8').matchAll(/"\/([^"\n]+)"/g),
+    ].map(match => match[1])
     expect(declared).toEqual([current])
   })
 
@@ -202,7 +265,12 @@ describe.each(scopes)('$name 页面内容刷新', (scope) => {
 
     workspace.writePage(scope.file, macro('重新收录'))
     await ctx.updatePagesJSON()
-    expect(pages(ctx, scope.sub)).toMatchObject([{ path: scope.route, style: { navigationBarTitleText: '重新收录' } }])
+    expect(pages(ctx, scope.sub)).toMatchObject([
+      {
+        path: scope.route,
+        style: { navigationBarTitleText: '重新收录' },
+      },
+    ])
     expect((await tabBar(ctx, file))?.text).toBe('重新收录')
   })
 

@@ -7,7 +7,15 @@ async function setup() {
   fixture.writePage('src/pages/index.vue')
   const ctx = fixture.context({ dir: 'src/pages', outDir: 'src', dts: false })
   const error = vi.fn()
-  ctx.setLogger({ error, warn: vi.fn(), info: vi.fn(), warnOnce: vi.fn(), clearScreen: vi.fn(), hasErrorLogged: vi.fn(() => false), hasWarned: false })
+  ctx.setLogger({
+    error,
+    warn: vi.fn(),
+    info: vi.fn(),
+    warnOnce: vi.fn(),
+    clearScreen: vi.fn(),
+    hasErrorLogged: vi.fn(() => false),
+    hasWarned: false,
+  })
   const watch = await fixture.watch(ctx)
   const onUpdate = vi.spyOn(ctx, 'onUpdate')
   return { ctx, error, onUpdate, fixture, watch }

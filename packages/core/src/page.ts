@@ -55,7 +55,9 @@ export class Page {
     // pages/my.vue/index.vue），如果按"第一次出现的位置"替换，目录名
     // 会被啃掉一块、真正的扩展名反而留着
     const ext = extname(path.relativePath)
-    this.uri = normalizePath(ext ? path.relativePath.slice(0, -ext.length) : path.relativePath)
+    this.uri = normalizePath(ext
+      ? path.relativePath.slice(0, -ext.length)
+      : path.relativePath)
   }
 
   /** 页面是否通过 definePage(null) 退出 */
@@ -86,7 +88,9 @@ export class Page {
    * 读取快照里，否则增量更新会继续把旧首页当成首页。
    */
   async getPageMeta(forceUpdate = false): Promise<InternalPageItem> {
-    return { ...(await this.load(forceUpdate)).meta }
+    return {
+      ...(await this.load(forceUpdate)).meta,
+    }
   }
 
   /** 获取 tabBar 项，保留给既有调用方 */
@@ -183,7 +187,9 @@ export class Page {
       const meta = await evaluateDefinePage(content, this.path.absolutePath, this.environment.platform)
       // undefined 表示没有 definePage 宏：保留页面并使用默认配置。
       // null 是显式退出，必须原样传递给调用方。
-      return meta === undefined ? { type: 'page' } : meta
+      return meta === undefined
+        ? { type: 'page' }
+        : meta
     }
     catch (err: any) {
       throw new Error(`Read page meta fail in ${this.path.relativePath}\n${err.message}`)

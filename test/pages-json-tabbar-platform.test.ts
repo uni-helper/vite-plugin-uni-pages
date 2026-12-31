@@ -152,13 +152,24 @@ describe('mergePagesJson tabBar convergence across platforms', () => {
     const h5Content = mergePagesJson('', {
       pages,
       subPackages: [],
-      tabBar: { color: '#111111', selectedColor: '#222222', list: [{ pagePath: 'pages/index/index', text: 'H5' }] },
+      tabBar: {
+        color: '#111111',
+        selectedColor: '#222222',
+        list: [
+          { pagePath: 'pages/index/index', text: 'H5' },
+        ],
+      },
     }, { platform: 'h5' })
 
     const wxContent = mergePagesJson(h5Content, {
       pages,
       subPackages: [],
-      tabBar: { color: '#aaaaaa', list: [{ pagePath: 'pages/index/index', text: 'WX' }] },
+      tabBar: {
+        color: '#aaaaaa',
+        list: [
+          { pagePath: 'pages/index/index', text: 'WX' },
+        ],
+      },
     }, { platform: 'mp-weixin' })
 
     expect(wxContent).toContain('// #ifdef H5\n    "color": "#111111",')
@@ -169,14 +180,26 @@ describe('mergePagesJson tabBar convergence across platforms', () => {
     const h5Rerun = mergePagesJson(wxContent, {
       pages,
       subPackages: [],
-      tabBar: { color: '#111111', selectedColor: '#222222', list: [{ pagePath: 'pages/index/index', text: 'H5' }] },
+      tabBar: {
+        color: '#111111',
+        selectedColor: '#222222',
+        list: [
+          { pagePath: 'pages/index/index', text: 'H5' },
+        ],
+      },
     }, { platform: 'h5' })
     expect(h5Rerun).toContain('// #ifdef H5\n    "color": "#111111",')
     expect(h5Rerun).toContain('// #ifdef MP-WEIXIN\n    "color": "#aaaaaa",')
     expect(mergePagesJson(h5Rerun, {
       pages,
       subPackages: [],
-      tabBar: { color: '#111111', selectedColor: '#222222', list: [{ pagePath: 'pages/index/index', text: 'H5' }] },
+      tabBar: {
+        color: '#111111',
+        selectedColor: '#222222',
+        list: [
+          { pagePath: 'pages/index/index', text: 'H5' },
+        ],
+      },
     }, { platform: 'h5' })).toBe(h5Rerun)
   })
 
@@ -202,7 +225,10 @@ describe('mergePagesJson tabBar convergence across platforms', () => {
     const h5Content = mergePagesJson('', {
       pages,
       subPackages: [],
-      tabBar: { ...h5TabBar, midButton: { width: '50px', height: '50px' } },
+      tabBar: {
+        ...h5TabBar,
+        midButton: { width: '50px', height: '50px' },
+      },
     }, { platform: 'h5' })
     expect(h5Content).toContain('"midButton"')
 
@@ -332,7 +358,12 @@ describe('mergePagesJson tabBar convergence across platforms', () => {
     const merged = mergePagesJson(existing, {
       pages,
       subPackages: [],
-      tabBar: { color: '#aaaaaa', list: [{ pagePath: 'pages/index/index', text: 'WX' }] },
+      tabBar: {
+        color: '#aaaaaa',
+        list: [
+          { pagePath: 'pages/index/index', text: 'WX' },
+        ],
+      },
     }, { platform: 'mp-weixin' })
 
     // 两个属性都归属于 H5：微信运行看不见它们，也不会顶掉微信自己
@@ -344,7 +375,12 @@ describe('mergePagesJson tabBar convergence across platforms', () => {
     expect(mergePagesJson(merged, {
       pages,
       subPackages: [],
-      tabBar: { color: '#aaaaaa', list: [{ pagePath: 'pages/index/index', text: 'WX' }] },
+      tabBar: {
+        color: '#aaaaaa',
+        list: [
+          { pagePath: 'pages/index/index', text: 'WX' },
+        ],
+      },
     }, { platform: 'mp-weixin' })).toBe(merged)
   })
 
@@ -356,12 +392,22 @@ describe('mergePagesJson tabBar convergence across platforms', () => {
     const h5Data: PagesJsonData = {
       pages,
       subPackages: [],
-      tabBar: { color: '#111111', list: [{ pagePath: 'pages/index/index', text: 'H5' }] },
+      tabBar: {
+        color: '#111111',
+        list: [
+          { pagePath: 'pages/index/index', text: 'H5' },
+        ],
+      },
     }
     const wxData: PagesJsonData = {
       pages,
       subPackages: [],
-      tabBar: { color: '#aaaaaa', list: [{ pagePath: 'pages/index/index', text: 'WX' }] },
+      tabBar: {
+        color: '#aaaaaa',
+        list: [
+          { pagePath: 'pages/index/index', text: 'WX' },
+        ],
+      },
     }
 
     let content = mergePagesJson('', h5Data, { platform: 'h5' })
@@ -370,7 +416,13 @@ describe('mergePagesJson tabBar convergence across platforms', () => {
 
     // 每一步都比，确保每次重跑都不改变文件；修复前偶数次翻转刚好
     // 转回原样，只看最后一步会漏掉中间的来回变
-    for (const [platform, data] of [['h5', h5Data], ['mp-weixin', wxData], ['h5', h5Data], ['mp-weixin', wxData], ['h5', h5Data]] as const) {
+    for (const [platform, data] of [
+      ['h5', h5Data],
+      ['mp-weixin', wxData],
+      ['h5', h5Data],
+      ['mp-weixin', wxData],
+      ['h5', h5Data],
+    ] as const) {
       content = mergePagesJson(content, data, { platform })
       expect(content).toBe(afterFirstRotation)
     }
@@ -446,7 +498,12 @@ describe('mergePagesJson tabBar convergence across platforms', () => {
     const content = mergePagesJson(existing, {
       pages,
       subPackages: [],
-      tabBar: { color: '#fff', list: [{ pagePath: 'pages/index/index', text: 'home' }] },
+      tabBar: {
+        color: '#fff',
+        list: [
+          { pagePath: 'pages/index/index', text: 'home' },
+        ],
+      },
     }, { platform: 'mp-alipay' })
 
     // custom 的包裹自成一对：紧邻属性，中间不夹别的指令
@@ -460,7 +517,12 @@ describe('mergePagesJson tabBar convergence across platforms', () => {
     expect(mergePagesJson(content, {
       pages,
       subPackages: [],
-      tabBar: { color: '#fff', list: [{ pagePath: 'pages/index/index', text: 'home' }] },
+      tabBar: {
+        color: '#fff',
+        list: [
+          { pagePath: 'pages/index/index', text: 'home' },
+        ],
+      },
     }, { platform: 'mp-alipay' })).toBe(content)
   })
 
@@ -471,19 +533,34 @@ describe('mergePagesJson tabBar convergence across platforms', () => {
     const h5Data: PagesJsonData = {
       pages,
       subPackages: [],
-      tabBar: { color: '#111111', list: [{ pagePath: 'pages/index/index', text: 'H5' }] },
+      tabBar: {
+        color: '#111111',
+        list: [
+          { pagePath: 'pages/index/index', text: 'H5' },
+        ],
+      },
     }
     const wxData: PagesJsonData = {
       pages,
       subPackages: [],
-      tabBar: { selectedColor: '#aaaaaa', list: [{ pagePath: 'pages/index/index', text: 'WX' }] },
+      tabBar: {
+        selectedColor: '#aaaaaa',
+        list: [
+          { pagePath: 'pages/index/index', text: 'WX' },
+        ],
+      },
     }
 
     let content = mergePagesJson('', h5Data, { platform: 'h5' })
     content = mergePagesJson(content, wxData, { platform: 'mp-weixin' })
     const converged = content
 
-    for (const [platform, data] of [['h5', h5Data], ['mp-weixin', wxData], ['h5', h5Data], ['mp-weixin', wxData]] as const) {
+    for (const [platform, data] of [
+      ['h5', h5Data],
+      ['mp-weixin', wxData],
+      ['h5', h5Data],
+      ['mp-weixin', wxData],
+    ] as const) {
       content = mergePagesJson(content, data, { platform })
       expect(content).toBe(converged)
     }

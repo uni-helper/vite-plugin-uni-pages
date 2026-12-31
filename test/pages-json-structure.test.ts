@@ -44,9 +44,15 @@ describe('pages.json 结构操作', () => {
     const subPackages = new CommentArrayValue<CommentObject>()
     subPackages.push({ root: 'keep', pages: [] } as any)
     subPackages.push({ root: 'drop', pages: [] } as any)
-    setComments(subPackages, 'before:0', [lineComment(' #ifdef H5')])
-    setComments(subPackages, 'before:1', [lineComment(' #ifdef MP-WEIXIN')])
-    setComments(subPackages, 'after:1', [lineComment(' #endif')])
+    setComments(subPackages, 'before:0', [
+      lineComment(' #ifdef H5'),
+    ])
+    setComments(subPackages, 'before:1', [
+      lineComment(' #ifdef MP-WEIXIN'),
+    ])
+    setComments(subPackages, 'after:1', [
+      lineComment(' #endif'),
+    ])
 
     removeStaleSubPackages(subPackages, ['drop'])
 

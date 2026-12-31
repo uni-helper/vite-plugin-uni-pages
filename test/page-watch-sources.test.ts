@@ -7,7 +7,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { collectPageWatchSources, PAGE_WATCH_SOURCE_LIMIT, resolveWatchTarget } from '../packages/core/src/page-watch-sources'
 
 const roots: string[] = []
-const directoryLink = (target: string, source: string): void => fs.symlinkSync(target, source, process.platform === 'win32' ? 'junction' : 'dir')
+function directoryLink(target: string, source: string): void {
+  return fs.symlinkSync(target, source, process.platform === 'win32'
+    ? 'junction'
+    : 'dir')
+}
 
 function workspace(): string {
   const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'uni-pages-watch-sources-')))

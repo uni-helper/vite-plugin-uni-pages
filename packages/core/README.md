@@ -123,7 +123,9 @@ import UniPages from '@uni-helper/vite-plugin-uni-pages'
 import { build } from 'vite'
 
 const pages = UniPages()
-const config = { plugins: [pages] }
+const config = {
+  plugins: [pages]
+}
 await build(config)
 await writeFile('src/pages/detail.vue', '<template><view>详情</view></template>')
 await build(config)
@@ -538,7 +540,12 @@ export default defineConfig({
       dts: 'src/typings/uni-pages.d.ts', // 自定义类型声明路径
       dir: 'src/{pages,views}', // 多目录扫描
       subPackages: ['src/sub-package-a', 'src/sub-package-b'],
-      exclude: ['**/node_modules/**', '**/.git/**', '**/__*__/**', '**/components/**'],
+      exclude: [
+        '**/node_modules/**',
+        '**/.git/**',
+        '**/__*__/**',
+        '**/components/**'
+      ],
       minify: true,
       debug: true, // 或 debug: 'pages'
       onAfterScanPages(pages) {
@@ -666,10 +673,12 @@ import { posix } from 'node:path'
 import UniPages from '@uni-helper/vite-plugin-uni-pages'
 
 UniPages({
-  subPackages: [{
-    dir: 'src/packages/*/pages',
-    root: dir => posix.relative('src', posix.dirname(dir)),
-  }],
+  subPackages: [
+    {
+      dir: 'src/packages/*/pages',
+      root: dir => posix.relative('src', posix.dirname(dir)),
+    }
+  ],
 })
 ```
 
@@ -767,7 +776,9 @@ export default defineConfig({
   server: {
     watch: { followSymlinks: false },
   },
-  plugins: [UniPages()],
+  plugins: [
+    UniPages()
+  ],
 })
 ```
 

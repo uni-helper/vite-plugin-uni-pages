@@ -53,10 +53,30 @@ describe('配置本地依赖加载', () => {
   })
 
   it.each([
-    { name: 'TS 枚举', entry: 'index.ts', files: { 'index.ts': `enum Title { Current = 'before' }; export default { title: Title.Current }` }, changed: 'index.ts' },
-    { name: '无扩展名的间接 TS 导入', entry: 'index.ts', files: { 'index.ts': `import title from './leaf'; export default { title }`, 'leaf.ts': `export default 'before'` }, changed: 'leaf.ts' },
-    { name: 'JSON', entry: 'data.json', files: { 'data.json': '{"title":"before"}' }, changed: 'data.json' },
-    { name: '普通 TS', entry: 'index.ts', files: { 'index.ts': `export default { title: 'before' }` }, changed: 'index.ts' },
+    {
+      name: 'TS 枚举',
+      entry: 'index.ts',
+      files: { 'index.ts': `enum Title { Current = 'before' }; export default { title: Title.Current }` },
+      changed: 'index.ts',
+    },
+    {
+      name: '无扩展名的间接 TS 导入',
+      entry: 'index.ts',
+      files: { 'index.ts': `import title from './leaf'; export default { title }`, 'leaf.ts': `export default 'before'` },
+      changed: 'leaf.ts',
+    },
+    {
+      name: 'JSON',
+      entry: 'data.json',
+      files: { 'data.json': '{"title":"before"}' },
+      changed: 'data.json',
+    },
+    {
+      name: '普通 TS',
+      entry: 'index.ts',
+      files: { 'index.ts': `export default { title: 'before' }` },
+      changed: 'index.ts',
+    },
   ])('workspace 包的 $name 参与加载、监听和重新求值', async ({ entry, files, changed }) => {
     fs.mkdirSync(path.join(root, 'workspace-config'), { recursive: true })
     fs.mkdirSync(path.join(root, 'node_modules'), { recursive: true })
@@ -110,13 +130,19 @@ describe('配置本地依赖加载', () => {
     const ctx = context()
     await ctx.loadUserPagesConfig()
     expect(title(ctx)).toBe('before-json-import/before-json-require')
-    expect(ctx.pagesConfigDependencyPaths).toEqual([configPath('pages.config.ts')])
+    expect(ctx.pagesConfigDependencyPaths).toEqual([
+      configPath('pages.config.ts'),
+    ])
     write('node_modules/local-config/leaf.ts', `throw new Error('package failure'); export const title = 'unused'`)
     await expect(ctx.loadUserPagesConfig()).rejects.toThrow('package failure')
-    expect(ctx.pagesConfigDependencyPaths).toEqual([configPath('pages.config.ts')])
+    expect(ctx.pagesConfigDependencyPaths).toEqual([
+      configPath('pages.config.ts'),
+    ])
     write('node_modules/local-config/leaf.ts', 'export const title =')
     await expect(ctx.loadUserPagesConfig()).rejects.toThrow()
-    expect(ctx.pagesConfigDependencyPaths).toEqual([configPath('pages.config.ts')])
+    expect(ctx.pagesConfigDependencyPaths).toEqual([
+      configPath('pages.config.ts'),
+    ])
   })
 
   it('node_modules 中的 JSON 包可直接导入，但不参与监听', async () => {
@@ -127,7 +153,9 @@ describe('配置本地依赖加载', () => {
     const ctx = context()
     await ctx.loadUserPagesConfig()
     expect(title(ctx)).toBe('json-package')
-    expect(ctx.pagesConfigDependencyPaths).toEqual([configPath('pages.config.ts')])
+    expect(ctx.pagesConfigDependencyPaths).toEqual([
+      configPath('pages.config.ts'),
+    ])
   })
 
   it('省略扩展名时解析 mjs、cjs 与目录入口', async () => {
@@ -169,7 +197,9 @@ describe('配置本地依赖加载', () => {
   })
 
   it('带 BOM 的 JSON 配置可正常加载', async () => {
-    write('pages.config.json', `\uFEFF${JSON.stringify({ globalStyle: { navigationBarTitleText: 'bom-json' } })}`)
+    write('pages.config.json', `\uFEFF${JSON.stringify({
+      globalStyle: { navigationBarTitleText: 'bom-json' },
+    })}`)
     const ctx = context()
     await ctx.loadUserPagesConfig()
     expect(title(ctx)).toBe('bom-json')
@@ -210,7 +240,9 @@ describe('配置本地依赖加载', () => {
   it.each(['js', 'mjs', 'cjs', 'json'])('本地 %s 依赖更新后，TS 配置读取新值', async (extension) => {
     const source = (value: string): string => extension === 'json'
       ? JSON.stringify({ title: value })
-      : extension === 'cjs' ? `module.exports = { title: '${value}' }` : `export default { title: '${value}' }`
+      : extension === 'cjs'
+        ? `module.exports = { title: '${value}' }`
+        : `export default { title: '${value}' }`
     write(`leaf.${extension}`, source('before'))
     write('pages.config.ts', `import config from './leaf.${extension}'; export default { globalStyle: { navigationBarTitleText: config.title } }`)
     const ctx = context()
@@ -282,15 +314,29 @@ describe('unconfig 回调兼容性', () => {
     const require = createRequire(new URL('../packages/core/package.json', import.meta.url))
     const { loadConfig } = await import(require.resolve('unconfig'))
     let original: unknown
-    await loadConfig({ cwd: root, sources: [{ files: 'pages.config', rewrite: (value: unknown) => {
-      original = value
-      return {}
-    } }] })
+    await loadConfig({
+      cwd: root,
+      sources: [
+        {
+          files: 'pages.config',
+          rewrite: (value: unknown) => {
+            original = value
+            return {}
+          },
+        },
+      ],
+    })
     let adapted: unknown
-    const ctx = new PageContext({ configSource: { files: 'pages.config', rewrite: (value: unknown) => {
-      adapted = value
-      return {}
-    } }, dts: false }, root, 'h5')
+    const ctx = new PageContext({
+      configSource: {
+        files: 'pages.config',
+        rewrite: (value: unknown) => {
+          adapted = value
+          return {}
+        },
+      },
+      dts: false,
+    }, root, 'h5')
     await ctx.loadUserPagesConfig()
     expect(adapted).toEqual(original)
     expect(Object.keys(adapted as object)).toEqual(Object.keys(original as object))
@@ -300,9 +346,14 @@ describe('unconfig 回调兼容性', () => {
     write('pages.config.ts', `export default () => { throw new Error('must not execute') }`)
     const rewrite = vi.fn((value: unknown) => {
       expect(typeof value).toBe('function')
-      return { globalStyle: { navigationBarTitleText: 'rewritten' } }
+      return {
+        globalStyle: { navigationBarTitleText: 'rewritten' },
+      }
     })
-    const ctx = new PageContext({ configSource: { files: 'pages.config', rewrite }, dts: false }, root, 'h5')
+    const ctx = new PageContext({
+      configSource: { files: 'pages.config', rewrite },
+      dts: false,
+    }, root, 'h5')
     await ctx.loadUserPagesConfig()
     expect(title(ctx)).toBe('rewritten')
     expect(rewrite).toHaveBeenCalledTimes(1)
@@ -322,7 +373,9 @@ describe('unconfig 回调兼容性', () => {
         rewrite: (value: any) => {
           calls.push('rewrite')
           expect(value.globalStyle.navigationBarTitleText).toBe('transformed')
-          return { globalStyle: { navigationBarTitleText: 'rewritten' } }
+          return {
+            globalStyle: { navigationBarTitleText: 'rewritten' },
+          }
         },
       },
       dts: false,
@@ -330,7 +383,9 @@ describe('unconfig 回调兼容性', () => {
     await ctx.loadUserPagesConfig()
     expect(calls).toEqual(['transform', 'rewrite'])
     expect(title(ctx)).toBe('rewritten')
-    expect(ctx.pagesConfigDependencyPaths).toEqual([configPath('pages.config.ts')])
+    expect(ctx.pagesConfigDependencyPaths).toEqual([
+      configPath('pages.config.ts'),
+    ])
     expect(fs.readdirSync(root).some(file => file.startsWith('__unconfig_'))).toBe(false)
   })
 
@@ -339,10 +394,20 @@ describe('unconfig 回调兼容性', () => {
     const transform = vi.fn(() => 'transformed')
     const parser = vi.fn((filepath: string) => {
       expect(fs.readFileSync(filepath, 'utf8')).toBe('original')
-      return { globalStyle: { navigationBarTitleText: 'custom' } }
+      return {
+        globalStyle: { navigationBarTitleText: 'custom' },
+      }
     })
     const rewrite = vi.fn((config: any) => config)
-    const ctx = new PageContext({ configSource: { files: 'pages.config', transform, parser, rewrite }, dts: false }, root, 'h5')
+    const ctx = new PageContext({
+      configSource: {
+        files: 'pages.config',
+        transform,
+        parser,
+        rewrite,
+      },
+      dts: false,
+    }, root, 'h5')
     await ctx.loadUserPagesConfig()
     expect(title(ctx)).toBe('custom')
     expect(transform).toHaveBeenCalledTimes(1)

@@ -15,7 +15,17 @@ describe('isMissingFsError', () => {
   })
 
   it('其他错误和非错误输入返回 false', () => {
-    const inputs = [Object.assign(new Error('permission denied'), { code: 'EACCES' }), new Error('failure'), null, undefined, 'ENOENT', 42, false, {}, { code: 1 }]
+    const inputs = [
+      Object.assign(new Error('permission denied'), { code: 'EACCES' }),
+      new Error('failure'),
+      null,
+      undefined,
+      'ENOENT',
+      42,
+      false,
+      {},
+      { code: 1 },
+    ]
     for (const input of inputs)
       expect(isMissingFsError(input)).toBe(false)
   })

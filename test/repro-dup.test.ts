@@ -77,7 +77,13 @@ describe('issue #283: cross-platform run does not duplicate routes', () => {
 
   it('keeps a single entry for the same path after a second platform run', async () => {
     const ctx = new PageContext(
-      { dir: 'src/pages', outDir: 'src', homePage: 'pages/index/index', dts: false, mergePages: true },
+      {
+        dir: 'src/pages',
+        outDir: 'src',
+        homePage: 'pages/index/index',
+        dts: false,
+        mergePages: true,
+      },
       tmpDir,
       'mp-weixin',
     )

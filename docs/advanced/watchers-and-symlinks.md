@@ -73,7 +73,9 @@ export default defineConfig({
   server: {
     watch: { followSymlinks: false },
   },
-  plugins: [UniPages()],
+  plugins: [
+    UniPages()
+  ],
 })
 ```
 

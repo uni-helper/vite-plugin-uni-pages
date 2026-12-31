@@ -12,7 +12,11 @@ describe('generate routes - mp-alipay platform', () => {
   })
 
   it('vue - pages snapshot', async () => {
-    const ctx = await createPages({ dir: 'playground/src/pages', homePage: 'pages/index', subPackages: ['playground/src/pages/pages-internal-sub'] }, { platform: 'mp-alipay' })
+    const ctx = await createPages({
+      dir: 'playground/src/pages',
+      homePage: 'pages/index',
+      subPackages: ['playground/src/pages/pages-internal-sub'],
+    }, { platform: 'mp-alipay' })
 
     const routes = ctx.resolveRoutes()
 

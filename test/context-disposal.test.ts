@@ -25,7 +25,9 @@ function fixture(parser: () => Promise<PagesConfig>) {
     dts: false,
     configSource: { files: 'pages.config.json', extensions: [], parser },
   }, root, 'h5')
-  const watcher = Object.assign(new EventEmitter(), { add: vi.fn() })
+  const watcher = Object.assign(new EventEmitter(), {
+    add: vi.fn(),
+  })
   const setup = () => ctx!.setupWatcher(watcher as unknown as Parameters<PageContext['setupWatcher']>[0])
   return { context: ctx, watcher, setup }
 }
@@ -97,7 +99,9 @@ describe('页面上下文释放', () => {
     pageWatcher.emit('add', path.join(root, 'src/pages/detail.vue'))
     pageWatcher.emit('add', path.join(root, 'src/pages/other.vue'))
     const closing = context.disposeWatchers()
-    config.resolve({ globalStyle: { navigationBarTitleText: 'running update' } })
+    config.resolve({
+      globalStyle: { navigationBarTitleText: 'running update' },
+    })
     await closing
 
     expect(parser).toHaveBeenCalledTimes(2)

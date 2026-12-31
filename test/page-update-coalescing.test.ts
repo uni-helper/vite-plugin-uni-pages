@@ -6,8 +6,11 @@ import { createFixture } from './helpers/fixture'
 async function setup(count: number) {
   const fixture = createFixture('uni-pages-coalescing-')
   fixture.writeConfig()
-  for (let i = 0; i < count; i++)
-    fixture.writePage(`src/pages/p${i}.vue`, { style: { navigationBarTitleText: `P${i}` } })
+  for (let i = 0; i < count; i++) {
+    fixture.writePage(`src/pages/p${i}.vue`, {
+      style: { navigationBarTitleText: `P${i}` },
+    })
+  }
   const ctx = fixture.context({ dir: 'src/pages', dts: false })
   await ctx.updatePagesJSON()
   const watch = await fixture.watch(ctx)
@@ -44,7 +47,9 @@ it('一批内多个页面变更仅重读相关页面', async () => {
   const readFile = vi.spyOn(fs.promises, 'readFile')
 
   for (const index of [0, 1, 2]) {
-    fixture.writePage(`src/pages/p${index}.vue`, { style: { navigationBarTitleText: `更新${index}` } })
+    fixture.writePage(`src/pages/p${index}.vue`, {
+      style: { navigationBarTitleText: `更新${index}` },
+    })
     watch.emit('change', fixture.path(`src/pages/p${index}.vue`))
   }
   await watch.settle()
@@ -58,11 +63,15 @@ it('生成期间到达的内容变更由同一次 flush 继续处理', async () 
   const { fixture, ctx, watch } = await setup(3)
   const readFile = vi.spyOn(fs.promises, 'readFile')
   const onBeforeWriteFile = vi.fn().mockImplementationOnce(() => {
-    fixture.writePage('src/pages/p1.vue', { style: { navigationBarTitleText: '后续更新' } })
+    fixture.writePage('src/pages/p1.vue', {
+      style: { navigationBarTitleText: '后续更新' },
+    })
     watch.emit('change', fixture.path('src/pages/p1.vue'))
   })
   ctx.options.onBeforeWriteFile = onBeforeWriteFile
-  fixture.writePage('src/pages/p0.vue', { style: { navigationBarTitleText: '首轮更新' } })
+  fixture.writePage('src/pages/p0.vue', {
+    style: { navigationBarTitleText: '首轮更新' },
+  })
 
   watch.emit('change', fixture.path('src/pages/p0.vue'))
   await watch.settle()
@@ -77,7 +86,9 @@ it('页面更新完成后共享 watcher 的重复页面文件事件不再读取�
   const updates = vi.spyOn(ctx, 'updatePagesJSON')
   const readFile = vi.spyOn(fs.promises, 'readFile')
   const file = pagePath(fixture, 'p0')
-  fixture.writePage('src/pages/p0.vue', { style: { navigationBarTitleText: '更新' } })
+  fixture.writePage('src/pages/p0.vue', {
+    style: { navigationBarTitleText: '更新' },
+  })
 
   watch.emit('change', file)
   await watch.settle()

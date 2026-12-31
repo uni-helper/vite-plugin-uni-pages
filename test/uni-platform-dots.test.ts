@@ -52,7 +52,12 @@ describe('withUniPlatform only treats dots in the file name as platform suffixes
 
   it('keeps dotted directory paths intact and still applies file-name suffixes', async () => {
     const ctx = new PageContext(
-      { dir: 'src/pages', outDir: 'src', homePage: 'pages/plain', dts: false },
+      {
+        dir: 'src/pages',
+        outDir: 'src',
+        homePage: 'pages/plain',
+        dts: false,
+      },
       tmpDir,
       'h5',
     )

@@ -87,7 +87,9 @@ export function upsertCurrentVariant<P>(
   compatible?: (a: P, b: P) => boolean,
 ): void {
   const isSame = (variant: PlatformVariant<P>): boolean =>
-    variant.valueStr === valueStr && (compatible ? compatible(variant.payload, payload) : true)
+    variant.valueStr === valueStr && (compatible
+      ? compatible(variant.payload, payload)
+      : true)
 
   if (variants.some(variant => variant.platforms === null && isSame(variant)))
     return
@@ -101,7 +103,12 @@ export function upsertCurrentVariant<P>(
     return
   }
 
-  variants.push({ payload, valueStr, platforms: [currentPlatform], platformStr: currentPlatform })
+  variants.push({
+    payload,
+    valueStr,
+    platforms: [currentPlatform],
+    platformStr: currentPlatform,
+  })
 }
 
 /**
@@ -115,7 +122,11 @@ export function upsertCurrentVariant<P>(
  * 里）保持收集顺序
  */
 export function sortVariants<P>(variants: PlatformVariant<P>[]): void {
-  variants.sort((a, b) => (a.platformStr < b.platformStr ? -1 : a.platformStr > b.platformStr ? 1 : 0))
+  variants.sort((a, b) => (a.platformStr < b.platformStr
+    ? -1
+    : a.platformStr > b.platformStr
+      ? 1
+      : 0))
 }
 
 /**
@@ -158,13 +169,17 @@ export interface OrderVariantListsOptions {
  * @returns 按输出顺序排列的变体列表（mergedMap 中列表的原引用）
  */
 export function orderVariantLists<P, V extends PlatformVariant<P> = PlatformVariant<P>>(mergedMap: Map<string, V[]>, declaredKeys: string[] | null, options: OrderVariantListsOptions = {}): V[][] {
-  const diskOrder = [...mergedMap.keys()]
+  const diskOrder = [
+    ...mergedMap.keys(),
+  ]
   if (mergedMap.size === 0 || declaredKeys === null)
     return diskOrder.map(key => mergedMap.get(key)!)
 
   // 去重并丢掉不在合并结果里的键：调用方传入的键应该都存在，这里
   // 只让顺序计算不依赖调用方的额外保证
-  const declared = [...new Set(declaredKeys)].filter(key => mergedMap.has(key))
+  const declared = [
+    ...new Set(declaredKeys),
+  ].filter(key => mergedMap.has(key))
   const declaredSet = new Set(declared)
 
   // 配置覆盖全部既有键：整体按配置顺序输出
@@ -246,7 +261,11 @@ export function collectVariantPlatforms<P>(mergedMap: Map<string, PlatformVarian
  * 从头生成。
  */
 export function resolvePlatformUnion<P>(mergedMap: Map<string, PlatformVariant<P>[]>, currentPlatform: string, lastPlatforms: string[]): string[] {
-  const union = new Set<string>([currentPlatform, ...lastPlatforms, ...collectVariantPlatforms(mergedMap)])
+  const union = new Set<string>([
+    currentPlatform,
+    ...lastPlatforms,
+    ...collectVariantPlatforms(mergedMap),
+  ])
   return [...union].sort()
 }
 

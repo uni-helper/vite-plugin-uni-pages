@@ -12,7 +12,11 @@ describe('generate routes - mp-weixin platform', () => {
   })
 
   it('vue - pages snapshot', async () => {
-    const ctx = await createPages({ dir: 'playground/src/pages', homePage: 'pages/index', subPackages: ['playground/src/pages/pages-internal-sub'] }, { platform: 'mp-weixin' })
+    const ctx = await createPages({
+      dir: 'playground/src/pages',
+      homePage: 'pages/index',
+      subPackages: ['playground/src/pages/pages-internal-sub'],
+    }, { platform: 'mp-weixin' })
 
     const routes = ctx.resolveRoutes()
 

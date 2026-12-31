@@ -129,10 +129,12 @@ import { posix } from 'node:path'
 import UniPages from '@uni-helper/vite-plugin-uni-pages'
 
 UniPages({
-  subPackages: [{
-    dir: 'src/packages/*/pages',
-    root: dir => posix.relative('src', posix.dirname(dir)),
-  }],
+  subPackages: [
+    {
+      dir: 'src/packages/*/pages',
+      root: dir => posix.relative('src', posix.dirname(dir)),
+    }
+  ],
 })
 ```
 
