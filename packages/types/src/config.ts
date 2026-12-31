@@ -58,45 +58,51 @@ export interface PagesConfig {
   preloadRule?: PreloadRule
 
   /**
-   * worker 代码目录
+   * Worker 代码目录或文件列表
    *
-   * @desc 微信小程序、支付宝小程序
+   * @desc 微信小程序、支付宝小程序、抖音小程序、QQ 小程序、快手小程序、uni-app x
    */
-  workers?: string | {
+  workers?: string | string[] | {
+    /**
+     * Worker 代码目录路径
+     */
     path: string
+
     /**
      * 是否把 worker 打包为分包
      *
      * @default false
      */
     isSubpackage?: boolean
+
+    [x: string]: any
   }
 
   /**
    * 大屏左侧窗口
    *
-   * @desc H5
+   * @desc H5、Web（uni-app x）
    */
   leftWindow?: TheWindow
 
   /**
    * 大屏顶部窗口
    *
-   * @desc H5
+   * @desc H5、Web（uni-app x）
    */
   topWindow?: TheWindow
 
   /**
    * 大屏右侧窗口
    *
-   * @desc H5
+   * @desc H5、Web（uni-app x）
    */
   rightWindow?: TheWindow
 
   /**
    * 自动跳转相关配置，新增于 HBuilderX 3.5.0
    *
-   * @desc uni-app 3.5.0+、uni-app-x 3.99+
+   * @desc uni-app 3.5.0+、uni-app x 3.99+
    */
   uniIdRouter?: UniIdRouter
 
@@ -110,4 +116,7 @@ export interface PagesConfig {
   [x: string]: any
 }
 
+/**
+ * 用户编写的 pages.config.ts 配置类型
+ */
 export interface UserPagesConfig extends PagesConfig {}

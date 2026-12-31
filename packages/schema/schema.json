@@ -33,6 +33,7 @@
       "type": "object"
     },
     "AppPlus": {
+      "description": "设置编译到 App（Android、iOS）平台的特定样式，部分常用配置 H5 平台也支持",
       "properties": {
         "animationDuration": {
           "default": 300,
@@ -47,7 +48,7 @@
         "background": {
           "$ref": "#/definitions/HEXColor",
           "default": "#FFFFFF",
-          "description": "窗体背景色，支持 HEX 颜色\n\n无论 vue 页面还是 nvue 页面，在 App 上都有一个父级原生窗体，该窗体的背景色生效时间快于页面里的 css 生效时间",
+          "description": "窗体背景色，支持 HEX 颜色\n\n无论 Vue 页面还是 nvue 页面，在 App 上都有一个父级原生窗体，该窗体的背景色生效时间快于页面里的 CSS 生效时间",
           "format": "color"
         },
         "bounce": {
@@ -136,7 +137,6 @@
               "description": "窗口可下拉拖拽的范围，支持以 px 为单位的逻辑像素值或百分比"
             },
             "style": {
-              "default": "Android 为 \"circle\"，iOS 为 \"default\"",
               "description": "下拉刷新控件样式\n\n\"default\" 下拉拖动时页面内容跟随\n\n\"circle\" 下拉拖动时仅刷新控件跟随",
               "enum": [
                 "default",
@@ -183,7 +183,7 @@
                 "type": "string"
               },
               "path": {
-                "description": "配置 nvue 文件路径，nvue 文件需放置到使用 subNVue 的页面文件目录下，cli 项目需要去掉 .nvue 后缀，只保留文件名",
+                "description": "配置 nvue 文件路径，nvue 文件需放置到使用 subNVue 的页面文件目录下，CLI 项目需要去掉 .nvue 后缀，只保留文件名",
                 "type": "string"
               },
               "style": {
@@ -195,12 +195,11 @@
                         "$ref": "#/definitions/HEXColor"
                       },
                       {
-                        "const": "transparent",
-                        "type": "string"
+                        "$ref": "#/definitions/TransparentColor"
                       }
                     ],
                     "default": "#FFFFFF",
-                    "description": "窗口的背景颜色，支持 Hex 颜色\n\nAndroid 平台 4.0 以上系统支持 \"transparent\" 背景透明样式，比如 subNVue 为圆角时需要设置为 \"transparent\" 才能看到正确的效果",
+                    "description": "窗口的背景颜色，支持 HEX 颜色\n\nAndroid 平台 4.0 以上系统支持 \"transparent\" 背景透明样式，比如 subNVue 为圆角时需要设置为 \"transparent\" 才能看到正确的效果",
                     "format": "color"
                   },
                   "bottom": {
@@ -212,8 +211,7 @@
                         "$ref": "#/definitions/PercentageSize"
                       }
                     ],
-                    "default": "根据 top 和 height 属性值自动计算",
-                    "description": "原生子窗体垂直向上的偏移量，支持以 px 为单位的逻辑像素值或百分比\n\n同时设置了 top 和 height 值时，忽略此属性值\n\n未设置 height 时，通过 top 和 bottom 属性值来确定原生子窗体的高度"
+                    "description": "原生子窗体垂直向上的偏移量，支持以 px 为单位的逻辑像素值或百分比\n\n同时设置了 top 和 height 值时，忽略此属性值\n\n未设置 height 时，通过 top 和 bottom 属性值来确定原生子窗体的高度\n\n默认根据 top 和 height 属性值自动计算"
                   },
                   "dock": {
                     "default": "bottom",
@@ -279,8 +277,7 @@
                         "$ref": "#/definitions/PercentageSize"
                       }
                     ],
-                    "default": "根据 left 和 width 属性值来自动计算",
-                    "description": "原生子窗体水平向右的偏移量，支持以 px 为单位的逻辑像素值或百分比\n\n同时设置了 left 和 height 值时，忽略此属性值\n\n未设置 width 时，通过 left 和 bottom 属性值来确定原生子窗体的宽度"
+                    "description": "原生子窗体水平向右的偏移量，支持以 px 为单位的逻辑像素值或百分比\n\n同时设置了 left 和 width 值时，忽略此属性值\n\n未设置 width 时，通过 left 和 right 属性值来确定原生子窗体的宽度\n\n默认根据 left 和 width 属性值自动计算"
                   },
                   "top": {
                     "anyOf": [
@@ -307,7 +304,7 @@
                     "description": "原生子窗体的宽度，支持以 px 为单位的逻辑像素值或百分比\n\n未设置时，可同时设置 left 和 right 属性值改变窗口的默认宽度"
                   },
                   "zindex": {
-                    "description": "原生子窗体的窗口的堆叠顺序值，拥有更高堆叠顺序的窗口总是会处于堆叠顺序较低的窗口的前面，拥有相同堆叠顺序的窗口后调用 show 方法则在前面",
+                    "description": "原生子窗体的堆叠顺序值，拥有更高堆叠顺序的窗口总是会处于堆叠顺序较低的窗口的前面，拥有相同堆叠顺序的窗口后调用 show 方法则在前面",
                     "type": "number"
                   }
                 },
@@ -315,6 +312,10 @@
               },
               "type": {
                 "description": "原生子窗口内置样式\n\n\"popup\" 弹出层\n\n\"navigationBar\" 导航栏",
+                "enum": [
+                  "popup",
+                  "navigationBar"
+                ],
                 "type": "string"
               }
             },
@@ -347,12 +348,11 @@
                           "$ref": "#/definitions/RGBAColor"
                         }
                       ],
-                      "default": "灰色半透明",
-                      "description": "背景颜色，仅在标题栏 type 为 \"transparent\" 时生效，当标题栏透明时按钮显示的背景颜色，支持 HEX 和 RGBA 颜色",
+                      "description": "背景颜色，仅在标题栏 type 为 \"transparent\" 时生效，当标题栏透明时按钮显示的背景颜色，支持 HEX 和 RGBA 颜色\n\n默认值为灰色半透明",
                       "format": "color"
                     },
                     "badgeText": {
-                      "description": "角标文本，最多显示3个字符，超过则显示为 ...",
+                      "description": "角标文本，最多显示 3 个字符，超过则显示为 ...",
                       "type": "string"
                     },
                     "color": {
@@ -364,8 +364,7 @@
                           "$ref": "#/definitions/RGBAColor"
                         }
                       ],
-                      "default": "窗口标题栏控件的标题文字颜色",
-                      "description": "图标和标题颜色，支持 HEX 和 RGBA 颜色",
+                      "description": "图标和标题颜色，支持 HEX 和 RGBA 颜色\n\n默认值为窗口标题栏控件的标题文字颜色",
                       "format": "color"
                     },
                     "colorPressed": {
@@ -377,8 +376,7 @@
                           "$ref": "#/definitions/RGBAColor"
                         }
                       ],
-                      "default": "color 属性值自动调整透明度为 0.3",
-                      "description": "按下状态按钮文字颜色，支持 HEX 和 RGBA 颜色",
+                      "description": "按下状态按钮文字颜色，支持 HEX 和 RGBA 颜色\n\n默认值为 color 属性值自动调整透明度为 0.3",
                       "format": "color"
                     },
                     "fontSize": {
@@ -430,7 +428,7 @@
                   "format": "color"
                 },
                 "backgroundImage": {
-                  "description": "背景图片\n\n背景图片路径，如 \"/static/img.png\"，仅支持本地文件绝对路径，根据实际标题栏宽高拉伸绘制\n\n渐变色，仅支持线性渐变，两种颜色的渐变，如 \"linear-gradient(to top, #a80077, #66ff00)\"，其中第一个参数为渐变方向，可选 \"to right\"（从左向右渐变）/ \"to left\"（从右向左渐变）/ \"to bottom\"（从上到下渐变）/ \"to top\"（从下到上渐变）/ \"to bottom right\"（从左上到右下渐变）/\"to top left\"（从左上到右下渐变）",
+                  "description": "背景图片\n\n背景图片路径，如 \"/static/img.png\"，仅支持本地文件绝对路径，根据实际标题栏宽高拉伸绘制\n\n渐变色，仅支持线性渐变，两种颜色的渐变，如 \"linear-gradient(to top, #a80077, #66ff00)\"，其中第一个参数为渐变方向，可选 \"to right\"（从左向右渐变）/ \"to left\"（从右向左渐变）/ \"to bottom\"（从上到下渐变）/ \"to top\"（从下到上渐变）/ \"to bottom right\"（从左上到右下渐变）/ \"to top left\"（从右下到左上渐变）",
                   "type": "string"
                 },
                 "backgroundRepeat": {
@@ -581,13 +579,12 @@
                       "$ref": "#/definitions/RGBAColor"
                     }
                   ],
-                  "default": "与主标题文字颜色一致",
-                  "description": "副标题文字颜色，支持 HEX 和 RGBA 颜色",
+                  "description": "副标题文字颜色，支持 HEX 和 RGBA 颜色\n\n默认值与主标题文字颜色一致",
                   "format": "color"
                 },
                 "subtitleOverflow": {
                   "default": "ellipsis",
-                  "description": "标题文字超出显示区域时处理方式\n\n\"clip\" 超出显示区域时内容裁剪\n\n\"ellipsis\" 超出显示区域时尾部显示省略标记（...）",
+                  "description": "副标题文字超出显示区域时的处理方式\n\n\"clip\" 超出显示区域时内容裁剪\n\n\"ellipsis\" 超出显示区域时尾部显示省略标记（...）",
                   "enum": [
                     "clip",
                     "ellipsis"
@@ -612,7 +609,7 @@
                   "type": "string"
                 },
                 "tags": {
-                  "description": "原生 View 增强，详见 [5+ View 控件](http://www.html5plus.org/doc/zh_cn/nativeobj.html#plus.nativeObj.ViewDrawTagStyles)",
+                  "description": "原生 View 增强，详见 [5+ View 控件](https://www.html5plus.org/doc/zh_cn/nativeobj.html#plus.nativeObj.ViewDrawTagStyles)",
                   "items": {
                     "properties": {
                       "color": {
@@ -657,12 +654,12 @@
                             "description": "输入框的字体大小，单位为 px"
                           },
                           "placeholder": {
-                            "description": "输入框的提示文本\n\n当用户未输入内容时显示在编辑框中（灰色文字）。",
+                            "description": "输入框的提示文本\n\n当用户未输入内容时显示在编辑框中（灰色文字）",
                             "type": "string"
                           },
                           "type": {
                             "default": "text",
-                            "description": "输入框类型\n\n\"email\" 邮箱地址输入框\n\n\"number\" 数字输入框\n\n\"search\" 搜索文本输入框\n\n\"tel\" 电话号码输入框\n\n\"text\" 普通文本输入框\n\n\"url\" URL地址输入框",
+                            "description": "输入框类型\n\n\"email\" 邮箱地址输入框\n\n\"number\" 数字输入框\n\n\"search\" 搜索文本输入框\n\n\"tel\" 电话号码输入框\n\n\"text\" 普通文本输入框\n\n\"url\" URL 地址输入框",
                             "enum": [
                               "email",
                               "number",
@@ -683,7 +680,7 @@
                           "top": "0px",
                           "width": "100%"
                         },
-                        "description": "绘制内容区域，相对于 View 控件的区域信息\n\n当 tag 属性值为 \"img\" 时，用于指定绘制图片的目标区域\n\n当 tag 属性值为 \"rect\" 时，用于指定绘制的矩形区域\n\n当 tag 属性值为 \"font\" 时，用于指定绘制文本的目标区域，此时 height 属性值支持设置为 \"wrap_content\"，表示文本高度根据内容自动计算，此时通过 top 来定位文本绘制的起始位置",
+                        "description": "绘制内容区域，相对于 View 控件的区域信息\n\n当 tag 属性值为 \"img\" 时，用于指定绘制图片的目标区域\n\n当 tag 属性值为 \"rect\" 时，用于指定绘制的矩形区域\n\n当 tag 属性值为 \"font\" 时，用于指定绘制文本的目标区域，此时 height 属性值支持设置为 \"wrap_content\"，表示文本高度根据内容自动计算，此时通过 top 来定位文本绘制的起始位置\n\n当 tag 属性值为 \"richtext\" 时，用于指定绘制富文本的目标区域\n\n当 tag 属性值为 \"input\" 时，用于指定绘制输入框的目标区域",
                         "properties": {
                           "bottom": {
                             "anyOf": [
@@ -698,7 +695,7 @@
                                 "type": "string"
                               }
                             ],
-                            "description": "区域顶部相对于作用对象或容器向上的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的高度）或 \"auto\"\n\n当设置了 top 和 height 值时，忽略此属性值\n\n当未设置 top 值时，可通过 bottom 属性值来确定区域的垂直位置\n\n当未设置 height 值时，可通过 top 和 bottom 属性值来确定区域的高度"
+                            "description": "区域底部相对于作用对象或容器向上的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的高度）或 \"auto\"\n\n当设置了 top 和 height 值时，忽略此属性值\n\n当未设置 top 值时，可通过 bottom 属性值来确定区域的垂直位置\n\n当未设置 height 值时，可通过 top 和 bottom 属性值来确定区域的高度"
                           },
                           "height": {
                             "anyOf": [
@@ -707,10 +704,14 @@
                               },
                               {
                                 "$ref": "#/definitions/PercentageSize"
+                              },
+                              {
+                                "const": "wrap_content",
+                                "type": "string"
                               }
                             ],
                             "default": "100%",
-                            "description": "区域高度，相对于作用对象或容器的高度，支持单位为 px 的逻辑像素值或百分比"
+                            "description": "区域高度，相对于作用对象或容器的高度，支持单位为 px 的逻辑像素值或百分比；tag 为 \"font\" 时支持 \"wrap_content\""
                           },
                           "left": {
                             "anyOf": [
@@ -726,7 +727,7 @@
                               }
                             ],
                             "default": "0px",
-                            "description": "区域顶部相对于作用对象或容器向右的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的高度）或 \"auto\""
+                            "description": "区域左侧相对于作用对象或容器向右的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的宽度）或 \"auto\""
                           },
                           "right": {
                             "anyOf": [
@@ -741,7 +742,7 @@
                                 "type": "string"
                               }
                             ],
-                            "description": "区域顶部相对于作用对象或容器向左的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的高度）或 \"auto\"\n\n当设置了 left 和 width 值时，忽略此属性值\n\n当未设置 left 值时，可通过 right 属性值来确定区域的水平位置\n\n当未设置 width 值时，可通过 left 和 right 属性值来确定区域的宽度"
+                            "description": "区域右侧相对于作用对象或容器向左的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的宽度）或 \"auto\"\n\n当设置了 left 和 width 值时，忽略此属性值\n\n当未设置 left 值时，可通过 right 属性值来确定区域的水平位置\n\n当未设置 width 值时，可通过 left 和 right 属性值来确定区域的宽度"
                           },
                           "top": {
                             "anyOf": [
@@ -786,8 +787,7 @@
                                 "$ref": "#/definitions/RGBAColor"
                               }
                             ],
-                            "default": "color 属性值",
-                            "description": "矩形边框颜色，绘制矩形边框的颜色，支持 HEX 和 RGBA 颜色",
+                            "description": "矩形边框颜色，绘制矩形边框的颜色，支持 HEX 和 RGBA 颜色\n\n默认值为 color 属性值",
                             "format": "color"
                           },
                           "borderWidth": {
@@ -862,7 +862,7 @@
                                 "type": "string"
                               }
                             ],
-                            "description": "区域顶部相对于作用对象或容器向上的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的高度）或 \"auto\"\n\n当设置了 top 和 height 值时，忽略此属性值\n\n当未设置 top 值时，可通过 bottom 属性值来确定区域的垂直位置\n\n当未设置 height 值时，可通过 top 和 bottom 属性值来确定区域的高度"
+                            "description": "区域底部相对于作用对象或容器向上的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的高度）或 \"auto\"\n\n当设置了 top 和 height 值时，忽略此属性值\n\n当未设置 top 值时，可通过 bottom 属性值来确定区域的垂直位置\n\n当未设置 height 值时，可通过 top 和 bottom 属性值来确定区域的高度"
                           },
                           "height": {
                             "anyOf": [
@@ -871,10 +871,14 @@
                               },
                               {
                                 "$ref": "#/definitions/PercentageSize"
+                              },
+                              {
+                                "const": "wrap_content",
+                                "type": "string"
                               }
                             ],
                             "default": "100%",
-                            "description": "区域高度，相对于作用对象或容器的高度，支持单位为 px 的逻辑像素值或百分比"
+                            "description": "区域高度，相对于作用对象或容器的高度，支持单位为 px 的逻辑像素值或百分比；tag 为 \"font\" 时支持 \"wrap_content\""
                           },
                           "left": {
                             "anyOf": [
@@ -890,7 +894,7 @@
                               }
                             ],
                             "default": "0px",
-                            "description": "区域顶部相对于作用对象或容器向右的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的高度）或 \"auto\""
+                            "description": "区域左侧相对于作用对象或容器向右的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的宽度）或 \"auto\""
                           },
                           "right": {
                             "anyOf": [
@@ -905,7 +909,7 @@
                                 "type": "string"
                               }
                             ],
-                            "description": "区域顶部相对于作用对象或容器向左的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的高度）或 \"auto\"\n\n当设置了 left 和 width 值时，忽略此属性值\n\n当未设置 left 值时，可通过 right 属性值来确定区域的水平位置\n\n当未设置 width 值时，可通过 left 和 right 属性值来确定区域的宽度"
+                            "description": "区域右侧相对于作用对象或容器向左的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的宽度）或 \"auto\"\n\n当设置了 left 和 width 值时，忽略此属性值\n\n当未设置 left 值时，可通过 right 属性值来确定区域的水平位置\n\n当未设置 width 值时，可通过 left 和 right 属性值来确定区域的宽度"
                           },
                           "top": {
                             "anyOf": [
@@ -939,7 +943,7 @@
                         "type": "object"
                       },
                       "src": {
-                        "description": "绘制的图片资源\n\n当 tag 属性值为 \"img\" 时有效，可以是图片资源路径（字符串类型）或者图片对象（plus.nativeObj.Bitmap对象）\n\nsrc 路径支持 gif 图片，设置的图片路径文件使用 \".gif\" 后缀时则认为是 gif 图片，如\"_www/loading.gif\"",
+                        "description": "绘制的图片资源\n\n当 tag 属性值为 \"img\" 时有效，可以是图片资源路径（字符串类型）或者图片对象（plus.nativeObj.Bitmap 对象）\n\nsrc 路径支持 GIF 图片，设置的图片路径文件使用 \".gif\" 后缀时则认为是 GIF 图片，如 \"_www/loading.gif\"",
                         "type": "string"
                       },
                       "tag": {
@@ -954,7 +958,7 @@
                         "type": "string"
                       },
                       "text": {
-                        "description": "绘制的文本内容\n\n当 tag 属性值为 \"font\" 时有效，用于保存绘制的文本内容",
+                        "description": "绘制的文本内容\n\n当 tag 属性值为 \"font\" 或 \"richtext\" 时有效，用于保存绘制的文本内容",
                         "type": "string"
                       },
                       "textStyles": {
@@ -1043,7 +1047,7 @@
                           },
                           "verticalAlign": {
                             "default": "middle",
-                            "description": "垂直对齐方式，文本内容在指定绘制区域中的垂直对齐方式\n\n\"top\" 垂直居顶对齐\n\n\"middle\" 垂直居中对齐\n\n\"bottom\" - 垂直居底对齐",
+                            "description": "垂直对齐方式，文本内容在指定绘制区域中的垂直对齐方式\n\n\"top\" 垂直居顶对齐\n\n\"middle\" 垂直居中对齐\n\n\"bottom\" 垂直居底对齐",
                             "enum": [
                               "top",
                               "middle",
@@ -1062,7 +1066,7 @@
                           },
                           "whiteSpace": {
                             "default": "nowrap",
-                            "description": "文本换行模式\n\n\"nowrap\" 不换行，将所有文本在一行中绘制，忽略换行符(\"\\n\")\n\n\"normal\" 自动换行，当指定的宽度无法绘制所有文本时自动换行绘制，碰到 \"\\n\" 字符时强制换行",
+                            "description": "文本换行模式\n\n\"nowrap\" 不换行，将所有文本在一行中绘制，忽略换行符（\"\\n\"）\n\n\"normal\" 自动换行，当指定的宽度无法绘制所有文本时自动换行绘制，碰到 \"\\n\" 字符时强制换行",
                             "enum": [
                               "normal",
                               "nowrap"
@@ -1133,7 +1137,7 @@
               "type": "object"
             }
           ],
-          "description": "导航栏，详见 [导航栏](https://uniapp.dcloud.net.cn/collocation/pages#app-titlenview)\n\n当 navigationStyle 设为 \"custom\" 或 titleNView 设为 false时，原生导航栏不显示，详见 [自定义导航栏使用注意](https://uniapp.dcloud.net.cn/collocation/pages#customnav)"
+          "description": "导航栏，详见 [导航栏](https://uniapp.dcloud.net.cn/collocation/pages#app-titlenview)\n\n当 navigationStyle 设为 \"custom\" 或 titleNView 设为 false 时，原生导航栏不显示，详见 [自定义导航栏使用注意](https://uniapp.dcloud.net.cn/collocation/pages#customnav)"
         }
       },
       "type": "object"
@@ -1157,12 +1161,14 @@
       "type": "object"
     },
     "ConditionList": {
+      "description": "启动模式列表",
       "items": {
         "$ref": "#/definitions/ConditionListItem"
       },
       "type": "array"
     },
     "ConditionListItem": {
+      "description": "启动模式列表项",
       "properties": {
         "name": {
           "description": "启动模式名称",
@@ -1184,12 +1190,11 @@
       "type": "object"
     },
     "EasyCom": {
-      "additionalProperties": false,
       "description": "组件自动引入规则",
       "properties": {
         "autoscan": {
           "default": true,
-          "description": "是否开启自动扫描，开启后将会自动扫描符合 `components/组件名称/组件名称.vue` 目录结构的组件",
+          "description": "是否开启自动扫描，开启后将会自动扫描符合 `components/组件名称/组件名称.vue` 或 `.uvue` 目录结构的组件",
           "type": "boolean"
         },
         "custom": {
@@ -1197,6 +1202,12 @@
             "type": "string"
           },
           "description": "以正则方式自定义组件匹配规则\n\n如果 `autoscan` 不能满足需求，可以使用 `custom` 自定义匹配规则",
+          "examples": [
+            {
+              "^uni-(.*)": "@/components/uni-$1.vue",
+              "^vue-file-(.*)": "packageName/path/to/vue-file-$1.vue"
+            }
+          ],
           "type": "object"
         }
       },
@@ -1238,22 +1249,29 @@
             },
             {
               "$ref": "#/definitions/ThemeVar"
+            },
+            {
+              "$ref": "#/definitions/TransparentColor"
             }
           ],
-          "description": "虚拟按键区域背景色，支持 HEX 颜色",
+          "description": "虚拟按键区域背景色，支持 HEX 颜色或 \"transparent\"",
           "format": "color"
         },
         "androidThreeButtonNavigationStyle": {
           "anyOf": [
             {
-              "$ref": "#/definitions/HEXColor"
+              "const": "black",
+              "type": "string"
+            },
+            {
+              "const": "white",
+              "type": "string"
             },
             {
               "$ref": "#/definitions/ThemeVar"
             }
           ],
-          "description": "虚拟按键区域前景色",
-          "format": "color"
+          "description": "虚拟按键区域前景色，仅支持 \"black\" / \"white\""
         },
         "androidThreeButtonNavigationTranslucent": {
           "default": false,
@@ -1285,10 +1303,13 @@
             },
             {
               "$ref": "#/definitions/ThemeVar"
+            },
+            {
+              "$ref": "#/definitions/TransparentColor"
             }
           ],
           "default": "#ffffff",
-          "description": "下拉显示出来的窗口的背景色，支持 HEX 颜色",
+          "description": "下拉显示出来的窗口的背景色，支持 HEX 颜色，App 与 Web 支持 \"transparent\"",
           "format": "color"
         },
         "backgroundColorBottom": {
@@ -1311,9 +1332,13 @@
             },
             {
               "$ref": "#/definitions/ThemeVar"
+            },
+            {
+              "$ref": "#/definitions/TransparentColor"
             }
           ],
-          "description": "页面容器背景色，支持 HEX 颜色",
+          "default": "#ffffff",
+          "description": "页面容器背景色，支持 HEX 颜色，App 与 Web 支持 \"transparent\"",
           "format": "color"
         },
         "backgroundColorTop": {
@@ -1387,7 +1412,7 @@
         },
         "leftWindow": {
           "default": true,
-          "description": "当存在 leftWindow 时，默认是否显示 leftWindow，详见 [topWindow](https://uniapp.dcloud.net.cn/collocation/pages.html#topwindow)",
+          "description": "当存在 leftWindow 时，默认是否显示 leftWindow，详见 [leftWindow](https://uniapp.dcloud.net.cn/collocation/pages.html#leftwindow)",
           "type": "boolean"
         },
         "maxWidth": {
@@ -1441,9 +1466,12 @@
             },
             {
               "$ref": "#/definitions/ThemeVar"
+            },
+            {
+              "$ref": "#/definitions/TransparentColor"
             }
           ],
-          "description": "导航栏背景颜色（同状态栏背景色），支持 HEX 颜色",
+          "description": "导航栏背景颜色（同状态栏背景色），支持 HEX 颜色，App 与 Web 支持 \"transparent\"",
           "format": "color"
         },
         "navigationBarTextStyle": {
@@ -1469,7 +1497,7 @@
         },
         "navigationStyle": {
           "default": "default",
-          "description": "导航栏样式，仅支持 \"default\" / \"custom\"\n\n\"custom\" 即取消默认的原生导航栏，详看 [使用注意](https://uniapp.dcloud.net.cn/collocation/pages#customnav)",
+          "description": "导航栏样式，仅支持 \"default\" / \"custom\"\n\n\"custom\" 即取消默认的原生导航栏，详见 [使用注意](https://uniapp.dcloud.net.cn/collocation/pages#customnav)",
           "enum": [
             "default",
             "custom"
@@ -1492,12 +1520,12 @@
           "type": "string"
         },
         "renderingMode": {
-          "description": "同层渲染，webrtc（实时音视频）无法正常时尝试配置为 \"seperated\" 强制关掉同层渲染",
+          "description": "同层渲染，WebRTC（实时音视频）无法正常时尝试配置为 \"seperated\" 强制关掉同层渲染",
           "type": "string"
         },
         "rightWindow": {
           "default": true,
-          "description": "当存在 rightWindow 时，默认是否显示 rightWindow，详见 [topWindow](https://uniapp.dcloud.net.cn/collocation/pages.html#topwindow)",
+          "description": "当存在 rightWindow 时，默认是否显示 rightWindow，详见 [rightWindow](https://uniapp.dcloud.net.cn/collocation/pages.html#rightwindow)",
           "type": "boolean"
         },
         "rpxCalcBaseDeviceWidth": {
@@ -1516,7 +1544,7 @@
           "type": "number"
         },
         "titleImage": {
-          "description": "导航栏图片地址（替换当前文字标题）\n\n支付宝小程序内必须使用 https 图片链接地址",
+          "description": "导航栏图片地址（替换当前文字标题）\n\n支付宝小程序内必须使用 HTTPS 图片链接地址",
           "type": "string"
         },
         "titlePenetrate": {
@@ -1554,9 +1582,10 @@
       "type": "object"
     },
     "H5": {
+      "description": "设置编译到 H5 平台的特定样式\n\n如果 h5 节点没有配置，默认会使用 app-plus 下的配置；配置了 h5 节点，则会覆盖 app-plus 下的配置",
       "properties": {
         "pullToRefresh": {
-          "description": "下拉刷新，详见 [下拉刷新](https://uniapp.dcloud.net.cn/collocation/pages#h5-pulltorefresh)\n\nh5 平台下拉刷新动画，只有 circle 类型",
+          "description": "下拉刷新，详见 [下拉刷新](https://uniapp.dcloud.net.cn/collocation/pages#h5-pulltorefresh)\n\nH5 平台下拉刷新动画仅支持 circle 类型",
           "properties": {
             "color": {
               "$ref": "#/definitions/HEXColor",
@@ -1565,7 +1594,7 @@
               "format": "color"
             },
             "contentdown": {
-              "description": "下拉可刷新状态时下拉刷新控件显示的内容，仅 style 为 \"default\" 时有效",
+              "description": "下拉可刷新状态时下拉刷新控件显示的内容，仅下拉刷新样式为默认样式时有效",
               "properties": {
                 "caption": {
                   "description": "下拉刷新控件上显示的标题内容",
@@ -1575,7 +1604,7 @@
               "type": "object"
             },
             "contentover": {
-              "description": "释放可刷新状态时下拉刷新控件显示的内容，仅 style 为 \"default\" 时有效",
+              "description": "释放可刷新状态时下拉刷新控件显示的内容，仅下拉刷新样式为默认样式时有效",
               "properties": {
                 "caption": {
                   "description": "下拉刷新控件上显示的标题内容",
@@ -1585,7 +1614,7 @@
               "type": "object"
             },
             "contentrefresh": {
-              "description": "正在刷新状态时下拉刷新控件显示的内容，仅 style 为 \"default\" 时有效",
+              "description": "正在刷新状态时下拉刷新控件显示的内容，仅下拉刷新样式为默认样式时有效",
               "properties": {
                 "caption": {
                   "description": "下拉刷新控件上显示的标题内容",
@@ -1629,16 +1658,22 @@
               "description": "可下拉拖拽的范围，支持单位为 px 的逻辑像素值或百分比"
             },
             "style": {
-              "description": "下拉刷新控件样式，h5 平台只有 \"circle\" 类型",
-              "enum": [
-                "default",
-                "circle"
-              ],
+              "const": "circle",
+              "description": "下拉刷新控件样式，H5 平台仅支持 \"circle\" 类型",
               "type": "string"
             },
             "support": {
               "description": "是否开启窗口的下拉刷新功能",
               "type": "boolean"
+            },
+            "type": {
+              "description": "下拉刷新控件样式\n\nuni-app x Web 文档标注可选值为 \"defaultValue\" / \"circle\"，默认样式亦兼容 \"default\"",
+              "enum": [
+                "default",
+                "defaultValue",
+                "circle"
+              ],
+              "type": "string"
             }
           },
           "type": "object"
@@ -1751,10 +1786,10 @@
       "type": "object"
     },
     "HEXColor": {
+      "description": "十六进制颜色字符串",
       "type": "string"
     },
     "MatchMedia": {
-      "additionalProperties": false,
       "description": "配置显示该窗口的规则",
       "properties": {
         "minWidth": {
@@ -1802,6 +1837,15 @@
           "description": "页面默认标题",
           "type": "string"
         },
+        "duoLayoutMode": {
+          "default": "compatible",
+          "description": "iPhone Duo 是否开启非裁剪模式",
+          "enum": [
+            "compatible",
+            "full"
+          ],
+          "type": "string"
+        },
         "enableScrollBar": {
           "default": "YES",
           "description": "仅支持 Android，是否显示 WebView 滚动条",
@@ -1813,7 +1857,7 @@
         },
         "gestureBack": {
           "default": "NO",
-          "description": "仅支持 iOS，是否支持手势返回",
+          "description": "仅支持 iOS，是否支持手势返回\n\nuni-app 文档标注默认值为 \"NO\"，支付宝官方文档标注默认值为 \"YES\"",
           "enum": [
             "YES",
             "NO"
@@ -1829,7 +1873,7 @@
           "type": "string"
         },
         "onReachBottomDistance": {
-          "description": "页面上拉触底时触发时距离页面底部的距离，单位为 px，详情可查看 [页面事件处理函数](https://opendocs.alipay.com/mini/framework/page-detail#%E9%A1%B5%E9%9D%A2%E4%BA%8B%E4%BB%B6%E5%A4%84%E7%90%86%E5%87%BD%E6%95%B0)",
+          "description": "页面上拉触底事件触发时距页面底部的距离，单位为 px，详情可查看 [页面事件处理函数](https://opendocs.alipay.com/mini/framework/page-detail#%E9%A1%B5%E9%9D%A2%E4%BA%8B%E4%BB%B6%E5%A4%84%E7%90%86%E5%87%BD%E6%95%B0)",
           "type": "number"
         },
         "pullRefresh": {
@@ -1837,10 +1881,27 @@
           "description": "是否允许下拉刷新，allowsBounceVertical 值需要为 \"YES\"，全局配置后全局生效，但是如果单个页面配置了该参数，以页面的配置为准",
           "type": "boolean"
         },
-        "responsive": {
-          "default": true,
-          "description": "rpx 单位是否宽度自适应\n\n当设置为 false 时，2 rpx 将恒等于 1 px，不再根据屏幕宽度进行自适应，此时 750 rpx 将不再等于 100% 宽度",
+        "resizable": {
+          "default": false,
+          "description": "在中屏和大屏下是否全屏展示，设为 false 时会将窗口缩放并居中展示",
           "type": "boolean"
+        },
+        "responsive": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "const": "scale-factor",
+              "type": "string"
+            },
+            {
+              "const": "screen-width",
+              "type": "string"
+            }
+          ],
+          "default": true,
+          "description": "rpx 单位是否宽度自适应\n\n当设置为 false 时，2 rpx 将恒等于 1 px，不再根据屏幕宽度进行自适应，此时 750 rpx 将不再等于 100% 宽度"
         },
         "showTitleLoading": {
           "default": "NO",
@@ -1902,7 +1963,8 @@
             }
           ],
           "default": "#FFFFFF",
-          "description": "窗口的背景色，支持 HEX 颜色"
+          "description": "窗口的背景色，支持 HEX 颜色",
+          "format": "color"
         },
         "backgroundColorBottom": {
           "anyOf": [
@@ -2002,7 +2064,7 @@
         },
         "pageOrientation": {
           "default": "portrait",
-          "description": "屏幕旋转设置，支持 auto / portrait / landscape\n\n\"auto\" 自动\n\n\"portrait\" 竖屏\n\n\"landscape\" 横屏",
+          "description": "屏幕旋转设置，支持 \"auto\" / \"portrait\" / \"landscape\"\n\n\"auto\" 自动\n\n\"portrait\" 竖屏\n\n\"landscape\" 横屏",
           "enum": [
             "auto",
             "portrait",
@@ -2163,7 +2225,7 @@
         },
         "enablePullDownRefresh": {
           "default": false,
-          "description": "是否开启全局的下拉刷新，详见 [Page.onPullDownRefresh](https://mp-docs.jd.com/doc/dev/framework/520#heading-10)",
+          "description": "是否开启全局的下拉刷新，详见 [Page.onPullDownRefresh](https://mp-docs.jd.com/doc/miniapp/dev/reference/2600#heading-10)",
           "type": "boolean"
         },
         "navigationBarBackgroundColor": {
@@ -2218,7 +2280,7 @@
       "type": "object"
     },
     "MpKuaishou": {
-      "description": "设置编译到 mp-kuaishou 平台的特定样式，配置项参考 <https://mp.kuaishou.com/docs/develop/frame/config/conf_appjson.html#window>\n\n相应的类型是 MpKuaishou",
+      "description": "设置编译到 mp-kuaishou 平台的特定样式，配置项参考 <https://open.kuaishou.com/docs/develop/frame/config/conf_appjson.html#window>\n\n相应的类型是 MpKuaishou",
       "properties": {
         "backgroundColor": {
           "anyOf": [
@@ -2278,7 +2340,7 @@
         },
         "enablePullDownRefresh": {
           "default": false,
-          "description": "是否开启全局的下拉刷新，详见 [Page.onPullDownRefresh](https://mp.kuaishou.com/docs/develop/frame/page/page_page.html#onpulldownrefresh)",
+          "description": "是否开启全局的下拉刷新，详见 [Page.onPullDownRefresh](https://open.kuaishou.com/docs/develop/frame/page/page_page.html#onpulldownrefresh)",
           "type": "boolean"
         },
         "navigationBarBackgroundColor": {
@@ -2291,6 +2353,125 @@
             }
           ],
           "default": "#ffffff",
+          "description": "导航栏背景颜色，支持 HEX 颜色",
+          "format": "color"
+        },
+        "navigationBarTextStyle": {
+          "anyOf": [
+            {
+              "const": "black",
+              "type": "string"
+            },
+            {
+              "const": "white",
+              "type": "string"
+            },
+            {
+              "$ref": "#/definitions/ThemeVar"
+            }
+          ],
+          "default": "black",
+          "description": "导航栏标题、状态栏颜色"
+        },
+        "navigationBarTitleText": {
+          "description": "导航栏标题文字内容",
+          "type": "string"
+        },
+        "navigationStyle": {
+          "default": "default",
+          "description": "导航栏样式\n\n\"default\" 默认样式\n\n\"custom\" 自定义导航栏，只保留右上角胶囊按钮",
+          "enum": [
+            "default",
+            "custom"
+          ],
+          "type": "string"
+        },
+        "onReachBottomDistance": {
+          "default": 50,
+          "description": "页面上拉触底事件触发时距页面底部距离，单位为 px，详见 [Page.onReachBottom](https://open.kuaishou.com/docs/develop/frame/page/page_page.html#onreachbottom)",
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "MpLark": {
+      "description": "设置编译到 mp-lark 平台的特定样式，配置项参考 <https://open.feishu.cn/document/client-docs/gadget/introduction/global-settings#a172b7dd>\n\n相应的类型是 MpLark",
+      "properties": {
+        "PCMode": {
+          "$ref": "#/definitions/MpLarkBase",
+          "description": "PCMode 模式下特定的窗口配置，支持的属性与通用 window 配置属性一致，仅当在 ext 内配置了 defaultPages.PCMode 时生效"
+        },
+        "backgroundColor": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/HEXColor"
+            },
+            {
+              "$ref": "#/definitions/ThemeVar"
+            }
+          ],
+          "default": "#FFFFFF",
+          "description": "窗口的背景色，支持 HEX 颜色",
+          "format": "color"
+        },
+        "backgroundColorBottom": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/HEXColor"
+            },
+            {
+              "$ref": "#/definitions/ThemeVar"
+            }
+          ],
+          "default": "#FFFFFF",
+          "description": "底部窗口的背景色",
+          "format": "color"
+        },
+        "backgroundColorTop": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/HEXColor"
+            },
+            {
+              "$ref": "#/definitions/ThemeVar"
+            }
+          ],
+          "default": "#FFFFFF",
+          "description": "顶部窗口的背景色",
+          "format": "color"
+        },
+        "backgroundTextStyle": {
+          "anyOf": [
+            {
+              "const": "dark",
+              "type": "string"
+            },
+            {
+              "const": "light",
+              "type": "string"
+            },
+            {
+              "$ref": "#/definitions/ThemeVar"
+            }
+          ],
+          "default": "dark",
+          "description": "下拉 loading 的样式，仅支持 \"dark\" / \"light\""
+        },
+        "enablePullDownRefresh": {
+          "default": false,
+          "description": "是否开启全局的下拉刷新",
+          "type": "boolean"
+        },
+        "navigationBarBackgroundColor": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/HEXColor"
+            },
+            {
+              "$ref": "#/definitions/ThemeVar"
+            }
+          ],
+          "default": "#000000",
           "description": "导航栏背景颜色，支持 HEX 颜色",
           "format": "color"
         },
@@ -2326,30 +2507,25 @@
         },
         "onReachBottomDistance": {
           "default": 50,
-          "description": "页面上拉触底事件触发时距页面底部距离，单位为 px，详见 [Page.onReachBottom](https://mp.kuaishou.com/docs/develop/frame/page/page_page.html#onreachbottom)",
+          "description": "页面上拉触底事件触发时距页面底部距离，单位为 px",
           "type": "number"
         },
-        "pageOrientation": {
-          "default": "portrait",
-          "description": "屏幕旋转设置，支持 auto / portrait / landscape，详见 [响应显示区域变化](https://developers.weixin.qq.com/miniprogram/dev/framework/view/resizable.html)\n\n\"auto\" 自动\n\n\"portrait\" 竖屏\n\n\"landscape\" 横屏",
+        "transparentTitle": {
+          "default": "none",
+          "description": "导航栏透明设置\n\n\"always\" 一直透明\n\n\"auto\" 滑动自适应\n\n\"none\" 不透明",
           "enum": [
+            "always",
             "auto",
-            "portrait",
-            "landscape"
+            "none"
           ],
           "type": "string"
         }
       },
       "type": "object"
     },
-    "MpLark": {
-      "description": "设置编译到 mp-lark 平台的特定样式，配置项参考 <https://open.feishu.cn/document/client-docs/gadget/introduction/global-settings#a172b7dd>\n\n相应的类型是 MpLark",
+    "MpLarkBase": {
+      "description": "mp-lark 平台通用窗口样式（不含 PCMode）",
       "properties": {
-        "PCMode": {
-          "additionalProperties": false,
-          "description": "PCMode 模式下特定的窗口配置，支持的属性与通用 window 配置属性一致，仅当在 ext 内配置了 defaultPages.PCMode 时生效",
-          "type": "object"
-        },
         "backgroundColor": {
           "anyOf": [
             {
@@ -2622,8 +2798,7 @@
               "$ref": "#/definitions/ThemeVar"
             }
           ],
-          "default": "同 backgroundColor",
-          "description": "底部窗口的背景色，仅 iOS 支持",
+          "description": "底部窗口的背景色，仅 iOS 支持\n\n默认值与 backgroundColor 相同",
           "format": "color"
         },
         "backgroundColorTop": {
@@ -2635,8 +2810,7 @@
               "$ref": "#/definitions/ThemeVar"
             }
           ],
-          "default": "同 backgroundColor",
-          "description": "顶部窗口的背景色，仅 iOS 支持",
+          "description": "顶部窗口的背景色，仅 iOS 支持\n\n默认值与 backgroundColor 相同",
           "format": "color"
         },
         "backgroundTextStyle": {
@@ -2697,7 +2871,7 @@
         },
         "navigationStyle": {
           "default": "default",
-          "description": "导航栏样式，导航栏样式，仅支持 \"default\" / \"custom\"\n\ncustom 模式可自定义导航栏，具体效果样式效果参照 [页面自定义结构文档](https://developer.open-douyin.com/docs/resource/zh-CN/mini-app/open-capacity/basic-capacities/custom-page-structure/)\n\n具体申请入口在[「控制台」-「我的应用」](https://developer.open-douyin.com/console?type=1)-「具体小程序」-「能力」-「互动能力」中完成自定义导航栏权限申请\n\n注意：custom 需要申请权限，否则会阻碍代码包上传，2022 年 5 月 23 日会强制变动，详细参考[获取小程序页面结构自定义能力规范](https://developer.open-douyin.com/docs/resource/zh-CN/mini-app/operation/platform-capabilities/custom-page-structure/custom/)\n\n\"default\" 默认样式\n\n\"custom\" 自定义导航栏，只保留右上角胶囊按钮",
+          "description": "导航栏样式，仅支持 \"default\" / \"custom\"\n\ncustom 模式可自定义导航栏，具体效果参照 [页面自定义结构文档](https://developer.open-douyin.com/docs/resource/zh-CN/mini-app/open-capacity/basic-capacities/custom-page-structure/)\n\n具体申请入口在 [「控制台」-「我的应用」](https://developer.open-douyin.com/console?type=1)-「具体小程序」-「能力」-「互动能力」中完成自定义导航栏权限申请\n\n注意：custom 需要申请权限，否则会阻碍代码包上传（2022 年 5 月 23 日起已强制生效），详见 [获取小程序页面结构自定义能力规范](https://developer.open-douyin.com/docs/resource/zh-CN/mini-app/operation/platform-capabilities/custom-page-structure/custom/)\n\n\"default\" 默认样式\n\n\"custom\" 自定义导航栏，只保留右上角胶囊按钮",
           "enum": [
             "default",
             "custom"
@@ -2722,7 +2896,9 @@
                   "format": "color"
                 },
                 "button": {
-                  "default": "{ color: '#efefef }",
+                  "default": {
+                    "color": "#efefef"
+                  },
                   "description": "骨架页面中被视为按钮块的配置",
                   "properties": {
                     "color": {
@@ -2736,7 +2912,7 @@
                 },
                 "cssUnit": {
                   "default": "vw",
-                  "description": "CSS单位，元素绝对定位都使用 \"vw\" 与 \"vh\"",
+                  "description": "CSS 单位，元素绝对定位默认使用 \"vw\" 与 \"vh\"",
                   "enum": [
                     "px",
                     "rem",
@@ -2749,7 +2925,7 @@
                 },
                 "decimal": {
                   "default": 4,
-                  "description": "生成骨架屏页面中 css 值保留的小数点位数，默认为 4",
+                  "description": "生成骨架屏页面中 CSS 值保留的小数点位数",
                   "type": "number"
                 },
                 "image": {
@@ -2767,7 +2943,7 @@
                     },
                     "shape": {
                       "default": "rect",
-                      "description": "骨架页面中图片块形状\n\ncircle 圆形\n\nrect 矩形",
+                      "description": "骨架页面中图片块形状\n\n\"circle\" 圆形\n\n\"rect\" 矩形",
                       "enum": [
                         "circle",
                         "rect"
@@ -2802,13 +2978,6 @@
                   "type": "number"
                 }
               },
-              "type": "object"
-            },
-            "page": {
-              "additionalProperties": {
-                "type": "string"
-              },
-              "description": "页面路径同骨架屏文件的对应关系",
               "type": "object"
             }
           },
@@ -2886,6 +3055,28 @@
           "default": "dark",
           "description": "下拉 loading 的样式，仅支持 \"dark\" / \"light\""
         },
+        "defaultLanguage": {
+          "description": "指定自动翻译的源语言",
+          "enum": [
+            "zh_CN",
+            "en",
+            "ar",
+            "de",
+            "es",
+            "fr",
+            "id",
+            "it",
+            "ja",
+            "ko",
+            "ms",
+            "pt",
+            "ru",
+            "th",
+            "vi",
+            "tr"
+          ],
+          "type": "string"
+        },
         "enablePullDownRefresh": {
           "default": false,
           "description": "是否开启全局的下拉刷新，详见 [Page.onPullDownRefresh](https://developers.weixin.qq.com/miniprogram/dev/reference/api/Page.html#onpulldownrefresh)",
@@ -2908,7 +3099,7 @@
         },
         "homeButton": {
           "default": false,
-          "description": "在非首页、非页面栈最底层页面或非 tabbar 内页面中的导航栏展示 home 键",
+          "description": "在非首页、非页面栈最底层页面或非 tabBar 内页面中的导航栏展示 home 键",
           "type": "boolean"
         },
         "initialRenderingCache": {
@@ -2955,7 +3146,7 @@
         },
         "navigationStyle": {
           "default": "default",
-          "description": "导航栏样式\n\n\"default\" 默认样式\n\n\"custom\" 自定义导航栏，只保留右上角胶囊按钮",
+          "description": "导航栏样式\n\n\"default\" 默认样式\n\n\"custom\" 自定义导航栏，只保留右上角胶囊按钮\n\niOS / Android 客户端 7.0.0 以下版本，navigationStyle 仅在 app.json 中生效\n\niOS / Android 客户端 6.7.2 版本开始，navigationStyle: \"custom\" 对 web-view 组件无效\n\n开启 custom 后，低版本客户端需要做好兼容。开发者工具基础库版本切到 1.7.0（不代表最低版本，只供调试用）可方便切到旧视觉",
           "enum": [
             "default",
             "custom"
@@ -2969,7 +3160,7 @@
         },
         "pageOrientation": {
           "default": "portrait",
-          "description": "屏幕旋转设置，支持 auto / portrait / landscape，详见 [响应显示区域变化](https://developers.weixin.qq.com/miniprogram/dev/framework/view/resizable.html)\n\n\"auto\" 自动\n\n\"portrait\" 竖屏\n\n\"landscape\" 横屏",
+          "description": "屏幕旋转设置，支持 \"auto\" / \"portrait\" / \"landscape\"，详见 [响应显示区域变化](https://developers.weixin.qq.com/miniprogram/dev/framework/view/resizable.html)\n\n\"auto\" 自动\n\n\"portrait\" 竖屏\n\n\"landscape\" 横屏",
           "enum": [
             "auto",
             "portrait",
@@ -2999,7 +3190,7 @@
       "type": "object"
     },
     "MpXhs": {
-      "description": "设置编译到 mp-xhs 平台的特定样式，配置项参考 <https://miniapp.xiaohongshu.com/doc/DC813994#anchorId-window>>\n\n相应的类型是 MpXhs",
+      "description": "设置编译到 mp-xhs 平台的特定样式，配置项参考 <https://miniapp.xiaohongshu.com/doc/DC813994#anchorId-window>\n\n相应的类型是 MpXhs",
       "properties": {
         "backgroundColor": {
           "anyOf": [
@@ -3083,16 +3274,6 @@
           "default": 50,
           "description": "页面上拉触底事件触发时距页面底部距离，单位为 px",
           "type": "number"
-        },
-        "pageOrientation": {
-          "default": "portrait",
-          "description": "屏幕旋转设置，支持 auto / portrait / landscape\n\n\"auto\" 自动\n\n\"portrait\" 竖屏\n\n\"landscape\" 横屏",
-          "enum": [
-            "auto",
-            "portrait",
-            "landscape"
-          ],
-          "type": "string"
         }
       },
       "type": "object"
@@ -3155,22 +3336,29 @@
             },
             {
               "$ref": "#/definitions/ThemeVar"
+            },
+            {
+              "$ref": "#/definitions/TransparentColor"
             }
           ],
-          "description": "虚拟按键区域背景色，支持 HEX 颜色",
+          "description": "虚拟按键区域背景色，支持 HEX 颜色或 \"transparent\"",
           "format": "color"
         },
         "androidThreeButtonNavigationStyle": {
           "anyOf": [
             {
-              "$ref": "#/definitions/HEXColor"
+              "const": "black",
+              "type": "string"
+            },
+            {
+              "const": "white",
+              "type": "string"
             },
             {
               "$ref": "#/definitions/ThemeVar"
             }
           ],
-          "description": "虚拟按键区域前景色",
-          "format": "color"
+          "description": "虚拟按键区域前景色，仅支持 \"black\" / \"white\""
         },
         "androidThreeButtonNavigationTranslucent": {
           "default": false,
@@ -3192,10 +3380,13 @@
             },
             {
               "$ref": "#/definitions/ThemeVar"
+            },
+            {
+              "$ref": "#/definitions/TransparentColor"
             }
           ],
           "default": "#ffffff",
-          "description": "下拉显示出来的窗口的背景色，支持 HEX 颜色",
+          "description": "下拉显示出来的窗口的背景色，支持 HEX 颜色，App 与 Web 支持 \"transparent\"",
           "format": "color"
         },
         "backgroundColorBottom": {
@@ -3218,10 +3409,13 @@
             },
             {
               "$ref": "#/definitions/ThemeVar"
+            },
+            {
+              "$ref": "#/definitions/TransparentColor"
             }
           ],
           "default": "#ffffff",
-          "description": "页面容器背景色，支持 HEX 颜色\n\n会覆盖窗口背景色 backgroundColor，backgroundColor 仅在页面设置下拉刷新时才可能看到",
+          "description": "页面容器背景色，支持 HEX 颜色，App 与 Web 支持 \"transparent\"\n\n会覆盖窗口背景色 backgroundColor，backgroundColor 仅在页面设置下拉刷新时才可能看到",
           "format": "color"
         },
         "backgroundColorTop": {
@@ -3261,7 +3455,7 @@
         },
         "disableScroll": {
           "default": false,
-          "description": "设置为 true 则页面整体不能上下滚动（bounce 效果），只在页面配置中有效，在 globalStyle 中设置无效",
+          "description": "设置为 true 则页面整体不能上下滚动（bounce 效果），只在页面配置中有效，在 globalStyle 中设置无效\n\n注意：disableScroll 设置为 true 时 enablePullDownRefresh 无效",
           "type": "boolean"
         },
         "disableSwipeBack": {
@@ -3300,7 +3494,7 @@
         },
         "leftWindow": {
           "default": true,
-          "description": "当存在 leftWindow 时，默认是否显示 leftWindow，详见 [topWindow](https://uniapp.dcloud.net.cn/collocation/pages.html#topwindow)",
+          "description": "当存在 leftWindow 时，默认是否显示 leftWindow，详见 [leftWindow](https://uniapp.dcloud.net.cn/collocation/pages.html#leftwindow)",
           "type": "boolean"
         },
         "maxWidth": {
@@ -3354,17 +3548,19 @@
             },
             {
               "$ref": "#/definitions/ThemeVar"
+            },
+            {
+              "$ref": "#/definitions/TransparentColor"
             }
           ],
-          "description": "导航栏背景颜色（同状态栏背景色），支持 HEX 颜色",
+          "description": "导航栏背景颜色（同状态栏背景色），支持 HEX 颜色，App 与 Web 支持 \"transparent\"",
           "format": "color"
         },
         "navigationBarShadow": {
-          "additionalProperties": false,
-          "description": "导航栏阴影，配置参考 [导航栏阴影](https://uniapp.dcloud.net.cn/collocation/pages#navigationbarshadow)\n\n微信/百度/头条小程序需要配置: \"disableScroll\": true\n\n支付宝小程序需要配置 \"allowsBounceVertical\": \"NO\"",
+          "description": "导航栏阴影，配置参考 [导航栏阴影](https://uniapp.dcloud.net.cn/collocation/pages#navigationbarshadow)\n\n微信 / 百度 / 抖音小程序需要配置：\"disableScroll\": true\n\n支付宝小程序需要配置：\"allowsBounceVertical\": \"NO\"",
           "properties": {
             "colorType": {
-              "description": "阴影颜色\n\n支持 grey、blue、green、orange、red、yellow",
+              "description": "阴影颜色，支持 \"grey\" / \"blue\" / \"green\" / \"orange\" / \"red\" / \"yellow\"",
               "enum": [
                 "grey",
                 "blue",
@@ -3401,7 +3597,7 @@
         },
         "navigationStyle": {
           "default": "default",
-          "description": "导航栏样式，仅支持 \"default\" / \"custom\"\n\n\"custom\" 即取消默认的原生导航栏，详看 [使用注意](https://uniapp.dcloud.net.cn/collocation/pages#customnav)",
+          "description": "导航栏样式，仅支持 \"default\" / \"custom\"\n\n\"custom\" 即取消默认的原生导航栏，详见 [使用注意](https://uniapp.dcloud.net.cn/collocation/pages#customnav)",
           "enum": [
             "default",
             "custom"
@@ -3425,7 +3621,7 @@
         },
         "rightWindow": {
           "default": true,
-          "description": "当存在 rightWindow 时，默认是否显示 rightWindow，详见 [topWindow](https://uniapp.dcloud.net.cn/collocation/pages.html#topwindow)",
+          "description": "当存在 rightWindow 时，默认是否显示 rightWindow，详见 [rightWindow](https://uniapp.dcloud.net.cn/collocation/pages.html#rightwindow)",
           "type": "boolean"
         },
         "swipeBackAsBackPress": {
@@ -3434,7 +3630,7 @@
           "type": "boolean"
         },
         "titleImage": {
-          "description": "导航栏图片地址（替换当前文字标题）\n\n支付宝小程序内必须使用 https 图片链接地址",
+          "description": "导航栏图片地址（替换当前文字标题）\n\n支付宝小程序内必须使用 HTTPS 图片链接地址",
           "type": "string"
         },
         "titlePenetrate": {
@@ -3535,7 +3731,12 @@
               "type": "string"
             },
             {
-              "additionalProperties": false,
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
               "properties": {
                 "isSubpackage": {
                   "default": false,
@@ -3543,6 +3744,7 @@
                   "type": "boolean"
                 },
                 "path": {
+                  "description": "Worker 代码目录路径",
                   "type": "string"
                 }
               },
@@ -3552,12 +3754,13 @@
               "type": "object"
             }
           ],
-          "description": "worker 代码目录"
+          "description": "Worker 代码目录或文件列表"
         }
       },
       "type": "object"
     },
     "PercentageSize": {
+      "description": "百分比尺寸字符串",
       "type": "string"
     },
     "PreloadRule": {
@@ -3572,7 +3775,7 @@
       "properties": {
         "network": {
           "default": "wifi",
-          "description": "在指定网络下预下载\n\n\"all\" 不限网络\n\n\"wifi\" 仅 wifi 下预下载",
+          "description": "在指定网络下预下载\n\n\"all\" 不限网络\n\n\"wifi\" 仅 Wi-Fi 下预下载",
           "enum": [
             "all",
             "wifi"
@@ -3593,9 +3796,11 @@
       "type": "object"
     },
     "PxSize": {
+      "description": "像素尺寸字符串，单位为 px",
       "type": "string"
     },
     "RGBAColor": {
+      "description": "RGBA 颜色字符串",
       "type": "string"
     },
     "SubPackage": {
@@ -3644,7 +3849,7 @@
               "$ref": "#/definitions/ThemeVar"
             }
           ],
-          "description": "tab 的背景色",
+          "description": "tab 的背景色\n\n文档中为必填，类型上保持可选，便于配置片段与插件自动合并生成",
           "format": "color"
         },
         "backgroundImage": {
@@ -3653,7 +3858,7 @@
         },
         "backgroundRepeat": {
           "default": "no-repeat",
-          "description": "设置标题栏的背景图平铺方式\n\n\"repeat\" 背景图片在垂直方向和水平方向平铺\n\n\"repeat-x\" 背景图片在水平方向平铺，垂直方向拉伸\n\n\"repeat-y\" 背景图片在垂直方向平铺，水平方向拉伸\n\n\"no-repeat\" 背景图片在垂直方向和水平方向都拉伸",
+          "description": "设置 tabBar 的背景图平铺方式\n\n\"repeat\" 背景图片在垂直方向和水平方向平铺\n\n\"repeat-x\" 背景图片在水平方向平铺，垂直方向拉伸\n\n\"repeat-y\" 背景图片在垂直方向平铺，水平方向拉伸\n\n\"no-repeat\" 背景图片在垂直方向和水平方向都拉伸",
           "enum": [
             "no-repeat",
             "repeat",
@@ -3696,15 +3901,11 @@
               "type": "string"
             },
             {
-              "$ref": "#/definitions/HEXColor"
-            },
-            {
               "$ref": "#/definitions/ThemeVar"
             }
           ],
           "default": "black",
-          "description": "tabBar 上边框的颜色",
-          "format": "color"
+          "description": "tabBar 上边框的颜色，仅支持 \"black\" / \"white\"\n\n\"black\" 对应 rgba(0, 0, 0, 0.33)，\"white\" 对应 rgba(255, 255, 255, 0.33)；自定义颜色请使用 uni-app x 的 borderColor"
         },
         "color": {
           "anyOf": [
@@ -3715,7 +3916,7 @@
               "$ref": "#/definitions/ThemeVar"
             }
           ],
-          "description": "tab 上的文字默认颜色",
+          "description": "tab 上的文字默认颜色\n\n文档中为必填，类型上保持可选，便于配置片段与插件自动合并生成",
           "format": "color"
         },
         "custom": {
@@ -3723,7 +3924,7 @@
           "type": "boolean"
         },
         "customize": {
-          "description": "是否启用自定义 tabBar，启用后需要在项目根目录创建 custom-tab-bar 目录，参考 https://opendocs.alipay.com/mini/03jry7",
+          "description": "是否启用自定义 tabBar，启用后需要在项目根目录创建 customize-tab-bar 目录，参考 <https://opendocs.alipay.com/mini/03jry7>",
           "type": "boolean"
         },
         "disableGlassSafeAreaAutoFit": {
@@ -3767,7 +3968,7 @@
           "type": "string"
         },
         "list": {
-          "description": "tab 列表，最少 2个，最多 5 个，app 端没有该限制",
+          "description": "tab 列表，最少 2 个，最多 5 个\n\n文档中为必填，类型上保持可选，插件可从页面 definePage 中收集并合并",
           "items": {
             "$ref": "#/definitions/TabBarItem"
           },
@@ -3775,7 +3976,7 @@
         },
         "midButton": {
           "$ref": "#/definitions/TabBarMidButton",
-          "description": "中间按钮 仅在 list 项为偶数时有效"
+          "description": "中间按钮，仅在 list 项为偶数时有效"
         },
         "overlay": {
           "description": "是否以 Native 模式渲染自定义 tabBar",
@@ -3791,9 +3992,16 @@
           "type": "string"
         },
         "redDotColor": {
-          "description": "tabBar上红点颜色",
-          "format": "color",
-          "type": "string"
+          "anyOf": [
+            {
+              "$ref": "#/definitions/HEXColor"
+            },
+            {
+              "$ref": "#/definitions/ThemeVar"
+            }
+          ],
+          "description": "tabBar 上红点颜色",
+          "format": "color"
         },
         "selectedColor": {
           "anyOf": [
@@ -3804,7 +4012,7 @@
               "$ref": "#/definitions/ThemeVar"
             }
           ],
-          "description": "tab 上的文字选中时的颜色",
+          "description": "tab 上的文字选中时的颜色\n\n文档中为必填，类型上保持可选，便于配置片段与插件自动合并生成",
           "format": "color"
         },
         "spacing": {
@@ -3816,6 +4024,7 @@
       "type": "object"
     },
     "TabBarIconFont": {
+      "description": "tabBar 字体图标配置",
       "properties": {
         "color": {
           "$ref": "#/definitions/HEXColor",
@@ -3843,6 +4052,7 @@
       "type": "object"
     },
     "TabBarItem": {
+      "description": "tabBar 项配置",
       "properties": {
         "iconPath": {
           "anyOf": [
@@ -3853,7 +4063,7 @@
               "$ref": "#/definitions/ThemeVar"
             }
           ],
-          "description": "图片路径，icon 大小限制为 40 kb，建议尺寸为 81px * 81px\n\n当 position 为 \"top\" 时，此参数无效\n\n不支持网络图片，不支持字体图标\n\n支持 `@xxx` 主题变量：微信小程序 darkmode（themeLocation）下可按主题切换图标， uni-app 会原样透传该字段（官方文档表格只标注 String，但 darkmode 场景依赖主题变量）"
+          "description": "图片路径，icon 大小限制为 40 KB，建议尺寸为 81px × 81px\n\n当 position 为 \"top\" 时，此参数无效\n\n不支持网络图片，不支持字体图标\n\n支持 `@xxx` 主题变量：微信小程序 darkmode（themeLocation）下可按主题切换图标， uni-app 会原样透传该字段（官方文档表格只标注 String，但 darkmode 场景依赖主题变量）"
         },
         "iconfont": {
           "$ref": "#/definitions/TabBarIconFont",
@@ -3872,7 +4082,7 @@
               "$ref": "#/definitions/ThemeVar"
             }
           ],
-          "description": "选中时的图片路径，icon 大小限制为 40 kb，建议尺寸为 81px * 81px\n\n当 position 为 \"top\" 时，此参数无效\n\n不支持网络图片，不支持字体图标\n\n支持 `@xxx` 主题变量，同 iconPath 的 darkmode 说明"
+          "description": "选中时的图片路径，icon 大小限制为 40 KB，建议尺寸为 81px × 81px\n\n当 position 为 \"top\" 时，此参数无效\n\n不支持网络图片，不支持字体图标\n\n支持 `@xxx` 主题变量，同 iconPath 的 darkmode 说明"
         },
         "text": {
           "description": "tab 上按钮文字，在 App 和 H5 平台为非必填，例如中间可放一个没有文字的 + 号图标",
@@ -3890,6 +4100,7 @@
       "type": "object"
     },
     "TabBarMidButton": {
+      "description": "tabBar 中间按钮配置",
       "properties": {
         "backgroundImage": {
           "description": "中间按钮的背景图片路径",
@@ -3919,7 +4130,7 @@
         },
         "width": {
           "default": "80px",
-          "description": "中间按钮的宽度，tabBar 其它项为减去此宽度后平分",
+          "description": "中间按钮的宽度，tabBar 其他项为减去此宽度后平分",
           "type": "string"
         }
       },
@@ -3938,7 +4149,7 @@
         },
         "style": {
           "$ref": "#/definitions/PageStyle",
-          "description": "配置页面窗口表现，配置项参考 [pageStyle](https://uniapp.dcloud.net.cn/collocation/pages#style)"
+          "description": "配置页面窗口表现，配置项参考 [pageStyle](https://uniapp.dcloud.net.cn/collocation/pages#style)\n\n目前 style 节点仅支持配置 width、height 等 CSS 样式相关属性"
         }
       },
       "required": [
@@ -3947,10 +4158,11 @@
       "type": "object"
     },
     "ThemeVar": {
+      "description": "主题变量引用字符串，以 `@` 开头",
       "type": "string"
     },
     "TitleNViewButton": {
-      "additionalProperties": false,
+      "description": "导航栏自定义按钮配置",
       "properties": {
         "background": {
           "anyOf": [
@@ -3961,8 +4173,7 @@
               "$ref": "#/definitions/RGBAColor"
             }
           ],
-          "default": "灰色半透明",
-          "description": "自定义按钮背景色，仅在标题栏 type 为 \"transparent\" 时生效，支持 HEX 和 RGBA 颜色",
+          "description": "自定义按钮背景色，仅在标题栏 type 为 \"transparent\" 时生效，支持 HEX 和 RGBA 颜色\n\n默认值为灰色半透明",
           "format": "color"
         },
         "badgeText": {
@@ -3971,8 +4182,7 @@
         },
         "color": {
           "$ref": "#/definitions/HEXColor",
-          "default": "与标题文字样式一样",
-          "description": "自定义按钮文字颜色，支持 HEX 颜色",
+          "description": "自定义按钮文字颜色，支持 HEX 颜色\n\n默认值与标题文字颜色一致",
           "format": "color"
         },
         "colorPressed": {
@@ -3984,8 +4194,7 @@
               "$ref": "#/definitions/RGBAColor"
             }
           ],
-          "default": "color 属性值自动调整透明度为 0.3",
-          "description": "自定义按钮按下状态文字颜色，支持 HEX 和 RGBA 颜色",
+          "description": "自定义按钮按下状态文字颜色，支持 HEX 和 RGBA 颜色\n\n默认值为 color 属性值自动调整透明度为 0.3",
           "format": "color"
         },
         "float": {
@@ -4007,7 +4216,7 @@
         },
         "fontWeight": {
           "default": "normal",
-          "description": "自定义按钮文字粗细，仅支持 \"normal\" | \"bold\"\n\n\"normal\" 标准\n\n\"bold\" 加粗",
+          "description": "自定义按钮文字粗细，仅支持 \"normal\" / \"bold\"\n\n\"normal\" 标准\n\n\"bold\" 加粗",
           "enum": [
             "normal",
             "bold"
@@ -4020,7 +4229,7 @@
           "type": "boolean"
         },
         "text": {
-          "description": "自定义按钮文字内容。使用字体图标时 unicode 字符表示必须以\"\\\\u\" 开头，如 \"\\\\ue123\"",
+          "description": "自定义按钮文字内容，使用字体图标时 Unicode 字符表示必须以 \"\\u\" 开头，如 \"\\ue123\"",
           "type": "string"
         },
         "type": {
@@ -4054,6 +4263,11 @@
       },
       "type": "object"
     },
+    "TransparentColor": {
+      "const": "transparent",
+      "description": "透明颜色关键字",
+      "type": "string"
+    },
     "UniIdRouter": {
       "description": "自动跳转相关配置，新增于 HBuilderX 3.5.0",
       "properties": {
@@ -4078,7 +4292,7 @@
         },
         "resToLogin": {
           "default": true,
-          "description": "是否自动解析云对象及 clientDB 的错误码，如果是客户端 token 不正确或 token 过期则自动跳转配置的登录页面，",
+          "description": "是否自动解析云对象及 clientDB 的错误码，当客户端 token 不正确或过期时自动跳转配置的登录页面",
           "type": "boolean"
         }
       },

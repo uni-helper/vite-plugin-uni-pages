@@ -1,7 +1,7 @@
 /**
  * 自动跳转相关配置，新增于 HBuilderX 3.5.0
  *
- * @desc uni-app 3.5.0+、uni-app-x 3.99+
+ * @desc uni-app 3.5.0+、uni-app x 3.99+
  */
 export interface UniIdRouter {
   /**
@@ -10,6 +10,7 @@ export interface UniIdRouter {
    * @example "pages/index/index"
    */
   loginPage?: string
+
   /**
    * 需要登录才可访问的页面列表，可以使用正则语法
    *
@@ -18,7 +19,7 @@ export interface UniIdRouter {
   needLogin?: string[]
 
   /**
-   * 是否自动解析云对象及 clientDB 的错误码，如果是客户端 token 不正确或 token 过期则自动跳转配置的登录页面，
+   * 是否自动解析云对象及 clientDB 的错误码，当客户端 token 不正确或过期时自动跳转配置的登录页面
    *
    * @default true
    */

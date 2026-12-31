@@ -2,17 +2,16 @@ import type { PageStyle } from './style'
 
 declare global {
   /**
-   * 布局名登记处
+   * 布局名称注册接口
    *
-   * `@uni-helper/vite-plugin-uni-layouts` 生成的声明文件会把扫描到的布局名填进来，
-   * 页面配置里的 `layout` 因此只能写真实存在的名字。没装那个插件时这里为空，
-   * `layout` 退回成任意字符串。
+   * `@uni-helper/vite-plugin-uni-layouts` 生成的声明文件会扩展此接口，以约束页面配置中 `layout` 的可选值；
+   * 未安装该插件时此接口为空，`layout` 接受任意字符串
    */
   interface UniHelperUniLayouts {}
 }
 
 /**
- * @deprecated 请使用 Page
+ * @deprecated 请使用 PageItem
  *
  * pages 数组的元素类型
  */
@@ -59,12 +58,11 @@ export interface PageItem {
   needLogin?: boolean
 
   /**
-   * 页面使用的布局，必须是 `@uni-helper/vite-plugin-uni-layouts` 扫描到的布局名；
-   * `false` 表示不套布局。没装那个插件时接受任意字符串
+   * 页面使用的布局名称，须为 `@uni-helper/vite-plugin-uni-layouts` 扫描到的布局名；
+   * 设为 `false` 表示禁用布局。未安装该插件时接受任意字符串
    *
-   * @hidden pages.json 的 schema 生成器读不懂这个条件类型，会把它写成 boolean，
-   * 让 `"layout": "posts"` 变成校验错误。生成器支持条件类型之前先不进 schema；
-   * schema 不写这个属性时未知字段仍然放行
+   * @hidden ts-json-schema-generator 暂不支持此条件类型，会错误生成为 boolean 并导致
+   * 字符串值校验失败；暂从 schema 中隐藏（未声明字段仍通过索引签名放行）
    */
   layout?: keyof UniHelperUniLayouts extends never ? string | boolean : keyof UniHelperUniLayouts | boolean
 

@@ -18,6 +18,9 @@ export interface ConditionItem {
   query?: string
 }
 
+/**
+ * 启动模式列表项
+ */
 export interface ConditionListItem {
   /**
    * 启动模式名称
@@ -37,6 +40,9 @@ export interface ConditionListItem {
   [x: string]: any
 }
 
+/**
+ * 启动模式列表
+ */
 export type ConditionList = ConditionListItem[]
 
 /**

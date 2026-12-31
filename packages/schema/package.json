@@ -1,5 +1,6 @@
 {
   "name": "@uni-helper/pages-json-schema",
+  "type": "module",
   "version": "0.7.0",
   "description": "Schema for uni-app pages.json",
   "author": "KeJun",
@@ -23,6 +24,30 @@
       "email": "wurui.dev@gmail.com",
       "url": "https://modyyw.top"
     }
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./index.d.mts",
+        "default": "./index.mjs"
+      },
+      "require": {
+        "types": "./index.d.cts",
+        "default": "./index.cjs"
+      }
+    },
+    "./schema.json": "./schema.json"
+  },
+  "main": "./index.cjs",
+  "module": "./index.mjs",
+  "types": "./index.d.mts",
+  "files": [
+    "index.cjs",
+    "index.d.cts",
+    "index.d.mts",
+    "index.mjs",
+    "schema.json"
   ],
   "scripts": {
     "build": "ts-json-schema-generator -p \"../types/src/index.ts\" -t \"PagesConfig\" -o \"schema.json\" --no-type-check",

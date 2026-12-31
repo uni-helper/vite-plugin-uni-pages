@@ -1,7 +1,7 @@
 import type { HEXColor, ThemeVar } from '../common'
 
 /**
- * 设置编译到 mp-kuaishou 平台的特定样式，配置项参考 <https://mp.kuaishou.com/docs/develop/frame/config/conf_appjson.html#window>
+ * 设置编译到 mp-kuaishou 平台的特定样式，配置项参考 <https://open.kuaishou.com/docs/develop/frame/config/conf_appjson.html#window>
  *
  * 相应的类型是 MpKuaishou
  *
@@ -20,7 +20,7 @@ export interface MpKuaishou {
   /**
    * 导航栏标题、状态栏颜色
    *
-   * @default "white"
+   * @default "black"
    */
   navigationBarTextStyle?: 'black' | 'white' | ThemeVar
 
@@ -75,31 +75,18 @@ export interface MpKuaishou {
   backgroundColorBottom?: HEXColor | ThemeVar
 
   /**
-   * 是否开启全局的下拉刷新，详见 [Page.onPullDownRefresh](https://mp.kuaishou.com/docs/develop/frame/page/page_page.html#onpulldownrefresh)
+   * 是否开启全局的下拉刷新，详见 [Page.onPullDownRefresh](https://open.kuaishou.com/docs/develop/frame/page/page_page.html#onpulldownrefresh)
    *
    * @default false
    */
   enablePullDownRefresh?: boolean
 
   /**
-   * 页面上拉触底事件触发时距页面底部距离，单位为 px，详见 [Page.onReachBottom](https://mp.kuaishou.com/docs/develop/frame/page/page_page.html#onreachbottom)
+   * 页面上拉触底事件触发时距页面底部距离，单位为 px，详见 [Page.onReachBottom](https://open.kuaishou.com/docs/develop/frame/page/page_page.html#onreachbottom)
    *
    * @default 50
    */
   onReachBottomDistance?: number
-
-  /**
-   * 屏幕旋转设置，支持 auto / portrait / landscape，详见 [响应显示区域变化](https://developers.weixin.qq.com/miniprogram/dev/framework/view/resizable.html)
-   *
-   * "auto" 自动
-   *
-   * "portrait" 竖屏
-   *
-   * "landscape" 横屏
-   *
-   * @default "portrait"
-   */
-  pageOrientation?: 'auto' | 'portrait' | 'landscape'
 
   [x: string]: any
 }

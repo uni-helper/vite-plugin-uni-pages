@@ -1,5 +1,8 @@
 import type { HEXColor, ThemeVar } from './common'
 
+/**
+ * tabBar 字体图标配置
+ */
 export interface TabBarIconFont {
   /**
    * 字库 Unicode 码
@@ -33,6 +36,9 @@ export interface TabBarIconFont {
   [x: string]: any
 }
 
+/**
+ * tabBar 项配置
+ */
 export interface TabBarItem {
   /**
    * 页面路径，必须在 pages 中先定义
@@ -45,7 +51,7 @@ export interface TabBarItem {
   text?: string
 
   /**
-   * 图片路径，icon 大小限制为 40 kb，建议尺寸为 81px * 81px
+   * 图片路径，icon 大小限制为 40 KB，建议尺寸为 81px × 81px
    *
    * 当 position 为 "top" 时，此参数无效
    *
@@ -57,7 +63,7 @@ export interface TabBarItem {
   iconPath?: string | ThemeVar
 
   /**
-   * 选中时的图片路径，icon 大小限制为 40 kb，建议尺寸为 81px * 81px
+   * 选中时的图片路径，icon 大小限制为 40 KB，建议尺寸为 81px × 81px
    *
    * 当 position 为 "top" 时，此参数无效
    *
@@ -79,16 +85,19 @@ export interface TabBarItem {
   /**
    * 字体图标，优先级高于 iconPath
    *
-   * @desc App（3.4.4+）、H5 (3.5.3+)
+   * @desc App (3.4.4+)、H5 (3.5.3+)
    */
   iconfont?: TabBarIconFont
 
   [x: string]: any
 }
 
+/**
+ * tabBar 中间按钮配置
+ */
 export interface TabBarMidButton {
   /**
-   * 中间按钮的宽度，tabBar 其它项为减去此宽度后平分
+   * 中间按钮的宽度，tabBar 其他项为减去此宽度后平分
    *
    * @default "80px"
    */
@@ -142,12 +151,16 @@ export interface TabBar {
   /**
    * tab 上的文字默认颜色
    *
+   * 文档中为必填，类型上保持可选，便于配置片段与插件自动合并生成
+   *
    * @format color
    */
   color?: HEXColor | ThemeVar
 
   /**
    * tab 上的文字选中时的颜色
+   *
+   * 文档中为必填，类型上保持可选，便于配置片段与插件自动合并生成
    *
    * @format color
    */
@@ -156,20 +169,22 @@ export interface TabBar {
   /**
    * tab 的背景色
    *
+   * 文档中为必填，类型上保持可选，便于配置片段与插件自动合并生成
+   *
    * @format color
    */
   backgroundColor?: HEXColor | ThemeVar
 
   /**
-   * tabBar 上边框的颜色
+   * tabBar 上边框的颜色，仅支持 "black" / "white"
+   *
+   * "black" 对应 rgba(0, 0, 0, 0.33)，"white" 对应 rgba(255, 255, 255, 0.33)；自定义颜色请使用 uni-app x 的 borderColor
    *
    * @default "black"
    *
    * @desc App 2.3.4+、H5 3.0.0+、微信小程序、小红书小程序、京东小程序
-   *
-   * @format color
    */
-  borderStyle?: 'black' | 'white' | HEXColor | ThemeVar
+  borderStyle?: 'black' | 'white' | ThemeVar
 
   /**
    * tabBar 上边框的颜色，优先级高于 borderStyle
@@ -223,9 +238,9 @@ export interface TabBar {
   disableGlassSafeAreaAutoFit?: boolean
 
   /**
-   * tab 列表，最少 2个，最多 5 个，app 端没有该限制
+   * tab 列表，最少 2 个，最多 5 个
    *
-   * @type {TabBarItem[]}
+   * 文档中为必填，类型上保持可选，插件可从页面 definePage 中收集并合并
    */
   list?: TabBarItem[]
 
@@ -275,7 +290,7 @@ export interface TabBar {
   height?: string
 
   /**
-   * 中间按钮 仅在 list 项为偶数时有效
+   * 中间按钮，仅在 list 项为偶数时有效
    *
    * @desc App 2.3.4+、H5 3.0.0+
    */
@@ -296,7 +311,7 @@ export interface TabBar {
   backgroundImage?: string
 
   /**
-   * 设置标题栏的背景图平铺方式
+   * 设置 tabBar 的背景图平铺方式
    *
    * "repeat" 背景图片在垂直方向和水平方向平铺
    *
@@ -313,13 +328,13 @@ export interface TabBar {
   backgroundRepeat?: 'no-repeat' | 'repeat' | 'repeat-x' | 'repeat-y'
 
   /**
-   * tabBar上红点颜色
+   * tabBar 上红点颜色
    *
    * @desc App
    *
    * @format color
    */
-  redDotColor?: string
+  redDotColor?: HEXColor | ThemeVar
 
   /**
    * 是否启用自定义 tabBar
@@ -329,7 +344,7 @@ export interface TabBar {
   custom?: boolean
 
   /**
-   * 是否启用自定义 tabBar，启用后需要在项目根目录创建 custom-tab-bar 目录，参考 https://opendocs.alipay.com/mini/03jry7
+   * 是否启用自定义 tabBar，启用后需要在项目根目录创建 customize-tab-bar 目录，参考 <https://opendocs.alipay.com/mini/03jry7>
    *
    * @desc 支付宝小程序
    */

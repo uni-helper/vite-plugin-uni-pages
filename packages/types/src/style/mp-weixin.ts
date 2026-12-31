@@ -36,24 +36,24 @@ export interface MpWeixin {
    *
    * "custom" 自定义导航栏，只保留右上角胶囊按钮
    *
-   * @desc iOS / Android 微信客户端 6.6.0，Windows / Mac 微信基础库 3.6.1
+   * iOS / Android 客户端 7.0.0 以下版本，navigationStyle 仅在 app.json 中生效
    *
-   * @desc iOS/Android 客户端 7.0.0 以下版本，navigationStyle 只在 app.json 中生效
+   * iOS / Android 客户端 6.7.2 版本开始，navigationStyle: "custom" 对 web-view 组件无效
    *
-   * @desc iOS/Android 客户端 6.7.2 版本开始，navigationStyle: custom 对 web-view 组件无效
-   *
-   * @desc 开启 custom 后，低版本客户端需要做好兼容。开发者工具基础库版本切到 1.7.0（不代表最低版本，只供调试用）可方便切到旧视觉
+   * 开启 custom 后，低版本客户端需要做好兼容。开发者工具基础库版本切到 1.7.0（不代表最低版本，只供调试用）可方便切到旧视觉
    *
    * @default "default"
+   *
+   * @desc iOS / Android 微信客户端 6.6.0，Windows / Mac 微信基础库 3.6.1
    */
   navigationStyle?: 'default' | 'custom'
 
   /**
-   * 在非首页、非页面栈最底层页面或非 tabbar 内页面中的导航栏展示 home 键
-   *
-   * @desc 微信客户端 8.0.24
+   * 在非首页、非页面栈最底层页面或非 tabBar 内页面中的导航栏展示 home 键
    *
    * @default false
+   *
+   * @desc 微信客户端 8.0.24
    */
   homeButton?: boolean
 
@@ -76,9 +76,9 @@ export interface MpWeixin {
   /**
    * 顶部窗口的背景色，仅 iOS 支持
    *
-   * @desc 微信客户端 6.5.16
-   *
    * @default "#FFFFFF"
+   *
+   * @desc 微信客户端 6.5.16
    *
    * @format color
    */
@@ -87,9 +87,9 @@ export interface MpWeixin {
   /**
    * 底部窗口的背景色，仅 iOS 支持
    *
-   * @desc 微信客户端 6.5.16
-   *
    * @default "#FFFFFF"
+   *
+   * @desc 微信客户端 6.5.16
    *
    * @format color
    */
@@ -110,7 +110,7 @@ export interface MpWeixin {
   onReachBottomDistance?: number
 
   /**
-   * 屏幕旋转设置，支持 auto / portrait / landscape，详见 [响应显示区域变化](https://developers.weixin.qq.com/miniprogram/dev/framework/view/resizable.html)
+   * 屏幕旋转设置，支持 "auto" / "portrait" / "landscape"，详见 [响应显示区域变化](https://developers.weixin.qq.com/miniprogram/dev/framework/view/resizable.html)
    *
    * "auto" 自动
    *
@@ -118,9 +118,9 @@ export interface MpWeixin {
    *
    * "landscape" 横屏
    *
-   * @desc [2.4.0](https://developers.weixin.qq.com/miniprogram/dev/framework/compatibility.html) (auto) / [2.5.0](https://developers.weixin.qq.com/miniprogram/dev/framework/compatibility.html) (landscape)
-   *
    * @default "portrait"
+   *
+   * @desc [2.4.0](https://developers.weixin.qq.com/miniprogram/dev/framework/compatibility.html)（auto）/ [2.5.0](https://developers.weixin.qq.com/miniprogram/dev/framework/compatibility.html)（landscape）
    */
   pageOrientation?: 'auto' | 'portrait' | 'landscape'
 
@@ -147,9 +147,9 @@ export interface MpWeixin {
   /**
    * 切入系统后台时，隐藏页面内容，保护用户隐私
    *
-   * @desc [2.15.0](https://developers.weixin.qq.com/miniprogram/dev/framework/compatibility.html)
-   *
    * @default "none"
+   *
+   * @desc [2.15.0](https://developers.weixin.qq.com/miniprogram/dev/framework/compatibility.html)
    */
   visualEffectInBackground?: 'hidden' | 'none'
 
@@ -162,18 +162,25 @@ export interface MpWeixin {
    *
    * "manual" 由开发者通过调用 [wx.preloadWebview](https://developers.weixin.qq.com/miniprogram/dev/api/base/performance/wx.preloadWebview.html) 触发，开发者可以在页面主要内容的 setData 结束后手动触发
    *
-   * @desc [2.15.0](https://developers.weixin.qq.com/miniprogram/dev/framework/compatibility.html)
-   *
    * @default "static"
+   *
+   * @desc [2.15.0](https://developers.weixin.qq.com/miniprogram/dev/framework/compatibility.html)
    */
   handleWebviewPreload?: 'static' | 'manual' | 'auto'
+
+  /**
+   * 指定自动翻译的源语言
+   *
+   * @desc [3.17.3](https://developers.weixin.qq.com/miniprogram/dev/framework/compatibility.html)
+   */
+  defaultLanguage?: 'zh_CN' | 'en' | 'ar' | 'de' | 'es' | 'fr' | 'id' | 'it' | 'ja' | 'ko' | 'ms' | 'pt' | 'ru' | 'th' | 'vi' | 'tr'
 
   /**
    * 是否启用 ucss 样式覆盖
    *
    * @default true
    *
-   * @desc 小程序
+   * @desc uni-app x 微信小程序
    */
   enableUcssReset?: boolean
 

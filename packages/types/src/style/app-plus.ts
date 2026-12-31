@@ -1,14 +1,19 @@
-import type { AnimationType, HEXColor, PercentageSize, PxSize, RGBAColor, TitleNViewButton } from '../common'
+import type { AnimationType, HEXColor, PercentageSize, PxSize, RGBAColor, TitleNViewButton, TransparentColor } from '../common'
 
+/**
+ * 设置编译到 App（Android、iOS）平台的特定样式，部分常用配置 H5 平台也支持
+ *
+ * @desc App
+ */
 export interface AppPlus {
   /**
    * 窗体背景色，支持 HEX 颜色
    *
-   * 无论 vue 页面还是 nvue 页面，在 App 上都有一个父级原生窗体，该窗体的背景色生效时间快于页面里的 css 生效时间
+   * 无论 Vue 页面还是 nvue 页面，在 App 上都有一个父级原生窗体，该窗体的背景色生效时间快于页面里的 CSS 生效时间
    *
    * @default "#FFFFFF"
    *
-   * @desc App (vue 页面需要将 body 背景色设为透明)
+   * @desc App（Vue 页面需要将 body 背景色设为透明）
    *
    * @format color
    */
@@ -17,7 +22,7 @@ export interface AppPlus {
   /**
    * 导航栏，详见 [导航栏](https://uniapp.dcloud.net.cn/collocation/pages#app-titlenview)
    *
-   * 当 navigationStyle 设为 "custom" 或 titleNView 设为 false时，原生导航栏不显示，详见 [自定义导航栏使用注意](https://uniapp.dcloud.net.cn/collocation/pages#customnav)
+   * 当 navigationStyle 设为 "custom" 或 titleNView 设为 false 时，原生导航栏不显示，详见 [自定义导航栏使用注意](https://uniapp.dcloud.net.cn/collocation/pages#customnav)
    */
   titleNView?: false | {
     /**
@@ -80,7 +85,7 @@ export interface AppPlus {
     type?: 'default' | 'transparent' | 'float'
 
     /**
-     * 原生 View 增强，详见 [5+ View 控件](http://www.html5plus.org/doc/zh_cn/nativeobj.html#plus.nativeObj.ViewDrawTagStyles)
+     * 原生 View 增强，详见 [5+ View 控件](https://www.html5plus.org/doc/zh_cn/nativeobj.html#plus.nativeObj.ViewDrawTagStyles)
      */
     tags?: {
       /**
@@ -137,7 +142,7 @@ export interface AppPlus {
          *
          * "text" 普通文本输入框
          *
-         * "url" URL地址输入框
+         * "url" URL 地址输入框
          *
          * @default "text"
          */
@@ -146,7 +151,7 @@ export interface AppPlus {
         /**
          * 输入框的提示文本
          *
-         * 当用户未输入内容时显示在编辑框中（灰色文字）。
+         * 当用户未输入内容时显示在编辑框中（灰色文字）
          */
         placeholder?: string
 
@@ -192,6 +197,10 @@ export interface AppPlus {
        *
        * 当 tag 属性值为 "font" 时，用于指定绘制文本的目标区域，此时 height 属性值支持设置为 "wrap_content"，表示文本高度根据内容自动计算，此时通过 top 来定位文本绘制的起始位置
        *
+       * 当 tag 属性值为 "richtext" 时，用于指定绘制富文本的目标区域
+       *
+       * 当 tag 属性值为 "input" 时，用于指定绘制输入框的目标区域
+       *
        * @default { top: '0px', left: '0px', width: '100%', height: '100%' }
        */
       position?: {
@@ -203,7 +212,7 @@ export interface AppPlus {
         top?: PxSize | PercentageSize | 'auto'
 
         /**
-         * 区域顶部相对于作用对象或容器向右的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的高度）或 "auto"
+         * 区域左侧相对于作用对象或容器向右的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的宽度）或 "auto"
          *
          * @default "0px"
          */
@@ -217,14 +226,14 @@ export interface AppPlus {
         width?: PxSize | PercentageSize
 
         /**
-         * 区域高度，相对于作用对象或容器的高度，支持单位为 px 的逻辑像素值或百分比
+         * 区域高度，相对于作用对象或容器的高度，支持单位为 px 的逻辑像素值或百分比；tag 为 "font" 时支持 "wrap_content"
          *
          * @default "100%"
          */
-        height?: PxSize | PercentageSize
+        height?: PxSize | PercentageSize | 'wrap_content'
 
         /**
-         * 区域顶部相对于作用对象或容器向上的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的高度）或 "auto"
+         * 区域底部相对于作用对象或容器向上的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的高度）或 "auto"
          *
          * 当设置了 top 和 height 值时，忽略此属性值
          *
@@ -235,7 +244,7 @@ export interface AppPlus {
         bottom?: PxSize | PercentageSize | 'auto'
 
         /**
-         * 区域顶部相对于作用对象或容器向左的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的高度）或 "auto"
+         * 区域右侧相对于作用对象或容器向左的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的宽度）或 "auto"
          *
          * 当设置了 left 和 width 值时，忽略此属性值
          *
@@ -273,7 +282,7 @@ export interface AppPlus {
         /**
          * 矩形边框颜色，绘制矩形边框的颜色，支持 HEX 和 RGBA 颜色
          *
-         * @default color 属性值
+         * 默认值为 color 属性值
          *
          * @format color
          */
@@ -292,9 +301,9 @@ export interface AppPlus {
       /**
        * 绘制的图片资源
        *
-       * 当 tag 属性值为 "img" 时有效，可以是图片资源路径（字符串类型）或者图片对象（plus.nativeObj.Bitmap对象）
+       * 当 tag 属性值为 "img" 时有效，可以是图片资源路径（字符串类型）或者图片对象（plus.nativeObj.Bitmap 对象）
        *
-       * src 路径支持 gif 图片，设置的图片路径文件使用 ".gif" 后缀时则认为是 gif 图片，如"_www/loading.gif"
+       * src 路径支持 GIF 图片，设置的图片路径文件使用 ".gif" 后缀时则认为是 GIF 图片，如 "_www/loading.gif"
        */
       src?: string
 
@@ -314,7 +323,7 @@ export interface AppPlus {
         top?: PxSize | PercentageSize | 'auto'
 
         /**
-         * 区域顶部相对于作用对象或容器向右的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的高度）或 "auto"
+         * 区域左侧相对于作用对象或容器向右的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的宽度）或 "auto"
          *
          * @default "0px"
          */
@@ -328,14 +337,14 @@ export interface AppPlus {
         width?: PxSize | PercentageSize
 
         /**
-         * 区域高度，相对于作用对象或容器的高度，支持单位为 px 的逻辑像素值或百分比
+         * 区域高度，相对于作用对象或容器的高度，支持单位为 px 的逻辑像素值或百分比；tag 为 "font" 时支持 "wrap_content"
          *
          * @default "100%"
          */
-        height?: PxSize | PercentageSize
+        height?: PxSize | PercentageSize | 'wrap_content'
 
         /**
-         * 区域顶部相对于作用对象或容器向上的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的高度）或 "auto"
+         * 区域底部相对于作用对象或容器向上的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的高度）或 "auto"
          *
          * 当设置了 top 和 height 值时，忽略此属性值
          *
@@ -346,7 +355,7 @@ export interface AppPlus {
         bottom?: PxSize | PercentageSize | 'auto'
 
         /**
-         * 区域顶部相对于作用对象或容器向左的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的高度）或 "auto"
+         * 区域右侧相对于作用对象或容器向左的偏移量，支持单位为 px 的逻辑像素值、百分比（相对于作用对象或容器的宽度）或 "auto"
          *
          * 当设置了 left 和 width 值时，忽略此属性值
          *
@@ -362,7 +371,7 @@ export interface AppPlus {
       /**
        * 绘制的文本内容
        *
-       * 当 tag 属性值为 "font" 时有效，用于保存绘制的文本内容
+       * 当 tag 属性值为 "font" 或 "richtext" 时有效，用于保存绘制的文本内容
        */
       text?: string
 
@@ -467,7 +476,7 @@ export interface AppPlus {
          *
          * "middle" 垂直居中对齐
          *
-         * "bottom" - 垂直居底对齐
+         * "bottom" 垂直居底对齐
          *
          * @default "middle"
          */
@@ -487,7 +496,7 @@ export interface AppPlus {
         /**
          * 文本换行模式
          *
-         * "nowrap" 不换行，将所有文本在一行中绘制，忽略换行符("\n")
+         * "nowrap" 不换行，将所有文本在一行中绘制，忽略换行符（"\n"）
          *
          * "normal" 自动换行，当指定的宽度无法绘制所有文本时自动换行绘制，碰到 "\n" 字符时强制换行
          *
@@ -609,9 +618,9 @@ export interface AppPlus {
     /**
      * 标题栏控件是否显示左侧返回按钮
      *
-     * @desc App 2.6.3+
-     *
      * @default true
+     *
+     * @desc App 2.6.3+
      */
     autoBackButton?: boolean
 
@@ -624,21 +633,21 @@ export interface AppPlus {
       /**
        * 背景颜色，仅在标题栏 type 为 "transparent" 时生效，当标题栏透明时按钮显示的背景颜色，支持 HEX 和 RGBA 颜色
        *
-       * @default 灰色半透明
+       * 默认值为灰色半透明
        *
        * @format color
        */
       background?: HEXColor | RGBAColor
 
       /**
-       * 角标文本，最多显示3个字符，超过则显示为 ...
+       * 角标文本，最多显示 3 个字符，超过则显示为 ...
        */
       badgeText?: string
 
       /**
        * 图标和标题颜色，支持 HEX 和 RGBA 颜色
        *
-       * @default 窗口标题栏控件的标题文字颜色
+       * 默认值为窗口标题栏控件的标题文字颜色
        *
        * @format color
        */
@@ -647,7 +656,7 @@ export interface AppPlus {
       /**
        * 按下状态按钮文字颜色，支持 HEX 和 RGBA 颜色
        *
-       * @default color 属性值自动调整透明度为 0.3
+       * 默认值为 color 属性值自动调整透明度为 0.3
        *
        * @format color
        */
@@ -706,7 +715,7 @@ export interface AppPlus {
      *
      * 背景图片路径，如 "/static/img.png"，仅支持本地文件绝对路径，根据实际标题栏宽高拉伸绘制
      *
-     * 渐变色，仅支持线性渐变，两种颜色的渐变，如 "linear-gradient(to top, #a80077, #66ff00)"，其中第一个参数为渐变方向，可选 "to right"（从左向右渐变）/ "to left"（从右向左渐变）/ "to bottom"（从上到下渐变）/ "to top"（从下到上渐变）/ "to bottom right"（从左上到右下渐变）/"to top left"（从左上到右下渐变）
+     * 渐变色，仅支持线性渐变，两种颜色的渐变，如 "linear-gradient(to top, #a80077, #66ff00)"，其中第一个参数为渐变方向，可选 "to right"（从左向右渐变）/ "to left"（从右向左渐变）/ "to bottom"（从上到下渐变）/ "to top"（从下到上渐变）/ "to bottom right"（从左上到右下渐变）/ "to top left"（从右下到左上渐变）
      */
     backgroundImage?: string
 
@@ -796,9 +805,9 @@ export interface AppPlus {
     /**
      * 副标题文字颜色，支持 HEX 和 RGBA 颜色
      *
-     * @desc 2.6.6
+     * 默认值与主标题文字颜色一致
      *
-     * @default 与主标题文字颜色一致
+     * @desc 2.6.6
      *
      * @format color
      */
@@ -809,14 +818,14 @@ export interface AppPlus {
      *
      * "auto" 自动计算，约为 12px
      *
-     * @desc 2.6.6
-     *
      * @default "auto"
+     *
+     * @desc 2.6.6
      */
     subtitleSize?: PxSize | 'auto'
 
     /**
-     * 标题文字超出显示区域时处理方式
+     * 副标题文字超出显示区域时的处理方式
      *
      * "clip" 超出显示区域时内容裁剪
      *
@@ -870,7 +879,7 @@ export interface AppPlus {
     id?: string
 
     /**
-     * 配置 nvue 文件路径，nvue 文件需放置到使用 subNVue 的页面文件目录下，cli 项目需要去掉 .nvue 后缀，只保留文件名
+     * 配置 nvue 文件路径，nvue 文件需放置到使用 subNVue 的页面文件目录下，CLI 项目需要去掉 .nvue 后缀，只保留文件名
      */
     path?: string
 
@@ -881,7 +890,7 @@ export interface AppPlus {
      *
      * "navigationBar" 导航栏
      */
-    type?: string
+    type?: 'popup' | 'navigationBar'
 
     /**
      * 原生子窗体的样式
@@ -958,7 +967,7 @@ export interface AppPlus {
        *
        * 未设置 height 时，通过 top 和 bottom 属性值来确定原生子窗体的高度
        *
-       * @default 根据 top 和 height 属性值自动计算
+       * 默认根据 top 和 height 属性值自动计算
        */
       bottom?: PxSize | PercentageSize
 
@@ -974,11 +983,11 @@ export interface AppPlus {
       /**
        * 原生子窗体水平向右的偏移量，支持以 px 为单位的逻辑像素值或百分比
        *
-       * 同时设置了 left 和 height 值时，忽略此属性值
+       * 同时设置了 left 和 width 值时，忽略此属性值
        *
-       * 未设置 width 时，通过 left 和 bottom 属性值来确定原生子窗体的宽度
+       * 未设置 width 时，通过 left 和 right 属性值来确定原生子窗体的宽度
        *
-       * @default 根据 left 和 width 属性值来自动计算
+       * 默认根据 left 和 width 属性值自动计算
        */
       right?: PxSize | PercentageSize
 
@@ -990,12 +999,12 @@ export interface AppPlus {
       margin?: string
 
       /**
-       * 原生子窗体的窗口的堆叠顺序值，拥有更高堆叠顺序的窗口总是会处于堆叠顺序较低的窗口的前面，拥有相同堆叠顺序的窗口后调用 show 方法则在前面
+       * 原生子窗体的堆叠顺序值，拥有更高堆叠顺序的窗口总是会处于堆叠顺序较低的窗口的前面，拥有相同堆叠顺序的窗口后调用 show 方法则在前面
        */
       zindex?: number
 
       /**
-       * 窗口的背景颜色，支持 Hex 颜色
+       * 窗口的背景颜色，支持 HEX 颜色
        *
        * Android 平台 4.0 以上系统支持 "transparent" 背景透明样式，比如 subNVue 为圆角时需要设置为 "transparent" 才能看到正确的效果
        *
@@ -1003,7 +1012,7 @@ export interface AppPlus {
        *
        * @format color
        */
-      background?: HEXColor | 'transparent'
+      background?: HEXColor | TransparentColor
 
       [x: string]: any
     }
@@ -1014,7 +1023,7 @@ export interface AppPlus {
   /**
    * 页面回弹效果，设置为 "none" 时关闭效果
    *
-   * @desc App-vue（nvue Android 无页面级bounce效果，仅 list、recycle-list、waterfall 等滚动组件有 bounce 效果）
+   * @desc App-vue（nvue Android 无页面级 bounce 效果，仅 list、recycle-list、waterfall 等滚动组件有 bounce 效果）
    */
   bounce?: string
 
@@ -1048,6 +1057,8 @@ export interface AppPlus {
    * "adjustPan" 整体平移窗口而不改变布局大小
    *
    * @default "adjustPan"
+   *
+   * @desc App
    */
   softinputMode?: 'adjustResize' | 'adjustPan'
 
@@ -1080,7 +1091,7 @@ export interface AppPlus {
      *
      * "circle" 下拉拖动时仅刷新控件跟随
      *
-     * @default Android 为 "circle"，iOS 为 "default"
+     * @desc Android 默认为 "circle"，iOS 默认为 "default"
      */
     style?: 'default' | 'circle'
 

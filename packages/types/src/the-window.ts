@@ -10,6 +10,8 @@ export interface MatchMedia {
    * @default 768
    */
   minWidth?: number
+
+  [x: string]: any
 }
 
 /**
@@ -23,6 +25,8 @@ export interface TheWindow {
 
   /**
    * 配置页面窗口表现，配置项参考 [pageStyle](https://uniapp.dcloud.net.cn/collocation/pages#style)
+   *
+   * 目前 style 节点仅支持配置 width、height 等 CSS 样式相关属性
    */
   style?: PageStyle
 

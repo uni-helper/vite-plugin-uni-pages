@@ -75,7 +75,7 @@ export interface MpJd {
   backgroundColorBottom?: HEXColor | ThemeVar
 
   /**
-   * 是否开启全局的下拉刷新，详见 [Page.onPullDownRefresh](https://mp-docs.jd.com/doc/dev/framework/520#heading-10)
+   * 是否开启全局的下拉刷新，详见 [Page.onPullDownRefresh](https://mp-docs.jd.com/doc/miniapp/dev/reference/2600#heading-10)
    *
    * @default false
    */

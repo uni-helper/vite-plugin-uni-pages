@@ -1,5 +1,12 @@
 import type { HEXColor, PercentageSize, PxSize, RGBAColor, TitleNViewButton } from '../common'
 
+/**
+ * 设置编译到 H5 平台的特定样式
+ *
+ * 如果 h5 节点没有配置，默认会使用 app-plus 下的配置；配置了 h5 节点，则会覆盖 app-plus 下的配置
+ *
+ * @desc H5
+ */
 export interface H5 {
   /**
    * 导航栏，详见 [导航栏](https://uniapp.dcloud.net.cn/collocation/pages#h5-titlenview)
@@ -121,7 +128,7 @@ export interface H5 {
   /**
    * 下拉刷新，详见 [下拉刷新](https://uniapp.dcloud.net.cn/collocation/pages#h5-pulltorefresh)
    *
-   * h5 平台下拉刷新动画，只有 circle 类型
+   * H5 平台下拉刷新动画仅支持 circle 类型
    */
   pullToRefresh?: {
     /**
@@ -139,9 +146,18 @@ export interface H5 {
     color?: HEXColor
 
     /**
-     * 下拉刷新控件样式，h5 平台只有 "circle" 类型
+     * 下拉刷新控件样式，H5 平台仅支持 "circle" 类型
      */
-    style?: 'default' | 'circle'
+    style?: 'circle'
+
+    /**
+     * 下拉刷新控件样式
+     *
+     * uni-app x Web 文档标注可选值为 "defaultValue" / "circle"，默认样式亦兼容 "default"
+     *
+     * @desc uni-app x Web
+     */
+    type?: 'default' | 'defaultValue' | 'circle'
 
     /**
      * 下拉刷新控件进入刷新状态的拉拽高度，支持单位为 px 的逻辑像素值或百分比
@@ -161,7 +177,7 @@ export interface H5 {
     offset?: PxSize | PercentageSize
 
     /**
-     * 下拉可刷新状态时下拉刷新控件显示的内容，仅 style 为 "default" 时有效
+     * 下拉可刷新状态时下拉刷新控件显示的内容，仅下拉刷新样式为默认样式时有效
      */
     contentdown?: {
       /**
@@ -173,7 +189,7 @@ export interface H5 {
     }
 
     /**
-     * 释放可刷新状态时下拉刷新控件显示的内容，仅 style 为 "default" 时有效
+     * 释放可刷新状态时下拉刷新控件显示的内容，仅下拉刷新样式为默认样式时有效
      */
     contentover?: {
       /**
@@ -185,7 +201,7 @@ export interface H5 {
     }
 
     /**
-     * 正在刷新状态时下拉刷新控件显示的内容，仅 style 为 "default" 时有效
+     * 正在刷新状态时下拉刷新控件显示的内容，仅下拉刷新样式为默认样式时有效
      */
     contentrefresh?: {
       /**

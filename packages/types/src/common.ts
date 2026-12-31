@@ -1,12 +1,48 @@
-export type RGBColor = `rgb(${number}, ${number}, ${number})`
-export type RGBAColor = `rgba(${number}, ${number}, ${number}, ${number})`
+type RGBSeparator = ',' | ', '
+
+/**
+ * RGB 颜色字符串
+ */
+export type RGBColor = `rgb(${number}${RGBSeparator}${number}${RGBSeparator}${number})`
+
+/**
+ * RGBA 颜色字符串
+ */
+export type RGBAColor = `rgba(${number}${RGBSeparator}${number}${RGBSeparator}${number}${RGBSeparator}${number})`
+
+/**
+ * 十六进制颜色字符串
+ */
 export type HEXColor = `#${string}`
+
+/**
+ * 颜色字符串，支持 RGB、RGBA 和 HEX 格式
+ */
 export type Color = RGBColor | RGBAColor | HEXColor
 
+/**
+ * 透明颜色关键字
+ */
+export type TransparentColor = 'transparent'
+
+/**
+ * 像素尺寸字符串，单位为 px
+ */
 export type PxSize = `${number}px`
+
+/**
+ * 响应式像素尺寸字符串，单位为 rpx
+ */
 export type RpxSize = `${number}rpx`
+
+/**
+ * 百分比尺寸字符串
+ */
 export type PercentageSize = `${number}%`
 
+/**
+ * 主题变量引用字符串，以 `@` 开头
+ */
 export type ThemeVar = `@${string}`
 
 /**
@@ -14,6 +50,9 @@ export type ThemeVar = `@${string}`
  */
 export type AnimationType = 'slide-in-right' | 'slide-in-left' | 'slide-in-top' | 'slide-in-bottom' | 'pop-in' | 'fade-in' | 'zoom-out' | 'zoom-fade-out' | 'none'
 
+/**
+ * 导航栏自定义按钮配置
+ */
 export interface TitleNViewButton {
   /**
    * 自定义按钮样式，详见 [自定义按钮样式](https://uniapp.dcloud.net.cn/collocation/pages#app-titlenview-buttons-type)
@@ -41,7 +80,7 @@ export interface TitleNViewButton {
   /**
    * 自定义按钮文字颜色，支持 HEX 颜色
    *
-   * @default 与标题文字样式一样
+   * 默认值与标题文字颜色一致
    *
    * @format color
    */
@@ -50,7 +89,7 @@ export interface TitleNViewButton {
   /**
    * 自定义按钮背景色，仅在标题栏 type 为 "transparent" 时生效，支持 HEX 和 RGBA 颜色
    *
-   * @default 灰色半透明
+   * 默认值为灰色半透明
    *
    * @format color
    */
@@ -66,7 +105,7 @@ export interface TitleNViewButton {
   /**
    * 自定义按钮按下状态文字颜色，支持 HEX 和 RGBA 颜色
    *
-   * @default color 属性值自动调整透明度为 0.3
+   * 默认值为 color 属性值自动调整透明度为 0.3
    *
    * @desc H5 暂不支持
    *
@@ -86,7 +125,7 @@ export interface TitleNViewButton {
   float?: 'right' | 'left'
 
   /**
-   * 自定义按钮文字粗细，仅支持 "normal" | "bold"
+   * 自定义按钮文字粗细，仅支持 "normal" / "bold"
    *
    * "normal" 标准
    *
@@ -114,7 +153,7 @@ export interface TitleNViewButton {
   select?: boolean
 
   /**
-   * 自定义按钮文字内容。使用字体图标时 unicode 字符表示必须以"\\u" 开头，如 "\\ue123"
+   * 自定义按钮文字内容，使用字体图标时 Unicode 字符表示必须以 "\u" 开头，如 "\ue123"
    */
   text?: string
 
@@ -124,4 +163,6 @@ export interface TitleNViewButton {
    * @default "44px"
    */
   width?: PxSize | 'auto'
+
+  [x: string]: any
 }

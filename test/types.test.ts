@@ -172,3 +172,71 @@ describe('page layout type', () => {
     expect(stdout.match(/"missing"/g)).toHaveLength(2)
   }, 60_000)
 })
+
+describe('types package exports and strictness', () => {
+  it('supports CJS nodenext type-only imports and checks updated types', () => {
+    const tmp = createConsumer()
+    writeFileSync(path.join(tmp, 'package.json'), JSON.stringify({ name: 'cjs-consumer', private: true }))
+    writeFileSync(
+      path.join(tmp, 'tsconfig.json'),
+      JSON.stringify({
+        compilerOptions: {
+          target: 'ESNext',
+          module: 'nodenext',
+          moduleResolution: 'nodenext',
+          strict: true,
+          skipLibCheck: true,
+        },
+        include: ['src/**/*'],
+      }, null, 2),
+    )
+    writeFileSync(
+      path.join(tmp, 'src/check.ts'),
+      [
+        'import type { AppPlus, MpLark, MpWeixin, RGBAColor } from \'@uni-helper/uni-pages-types\'',
+        'const c1: RGBAColor = \'rgba(255,255,255,0.5)\'',
+        'const c2: RGBAColor = \'rgba(255, 255, 255, 0.5)\'',
+        'const lark: MpLark = { PCMode: { navigationBarTitleText: \'ok\', onReachBottomDistance: 20 } }',
+        'const wx: MpWeixin = { defaultLanguage: \'zh_CN\' }',
+        'const appPlus: AppPlus = { titleNView: { tags: [{ tag: \'font\', position: { height: \'wrap_content\' } }] } }',
+        'export { c1, c2, lark, wx, appPlus }',
+      ].join('\n'),
+    )
+    const ok = runTsc(tmp)
+    expect(ok.exitCode, `tsc failed:\n${ok.stdout}`).toBe(0)
+
+    writeFileSync(
+      path.join(tmp, 'src/check.ts'),
+      [
+        'import type { MpLark } from \'@uni-helper/uni-pages-types\'',
+        'export const badLark: MpLark = { PCMode: { onReachBottomDistance: \'not-a-number\' } }',
+      ].join('\n'),
+    )
+    const bad = runTsc(tmp)
+    expect(bad.exitCode).not.toBe(0)
+    expect(bad.stdout).toMatch(/TS2322|Type 'string' is not assignable to type 'number'/)
+  }, 60_000)
+
+  it('rejects invalid URLs in uni.reLaunch when there is no tabBar', () => {
+    const tmp = createConsumer()
+    writeFileSync(
+      path.join(tmp, 'src/uni-pages.d.ts'),
+      [
+        'type _LocationUrl = "/pages/index/index";',
+        'interface NavigateToOptions { url: _LocationUrl; }',
+        'interface RedirectToOptions extends NavigateToOptions {}',
+        'interface SwitchTabOptions {}',
+        'type ReLaunchOptions = NavigateToOptions;',
+        'declare namespace UniNamespace { interface ReLaunchOptions { url: string; } }',
+        'declare const uni: { reLaunch(options: UniNamespace.ReLaunchOptions & ReLaunchOptions): void };',
+      ].join('\n'),
+    )
+    writeFileSync(
+      path.join(tmp, 'src/relaunch.ts'),
+      'uni.reLaunch({ url: \'/invalid-path\' })',
+    )
+    const { exitCode, stdout } = runTsc(tmp)
+    expect(exitCode).not.toBe(0)
+    expect(stdout).toContain('/invalid-path')
+  }, 60_000)
+})

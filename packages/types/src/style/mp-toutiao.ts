@@ -30,13 +30,13 @@ export interface MpToutiao {
   navigationBarTitleText?: string
 
   /**
-   * 导航栏样式，导航栏样式，仅支持 "default" / "custom"
+   * 导航栏样式，仅支持 "default" / "custom"
    *
-   * custom 模式可自定义导航栏，具体效果样式效果参照 [页面自定义结构文档](https://developer.open-douyin.com/docs/resource/zh-CN/mini-app/open-capacity/basic-capacities/custom-page-structure/)
+   * custom 模式可自定义导航栏，具体效果参照 [页面自定义结构文档](https://developer.open-douyin.com/docs/resource/zh-CN/mini-app/open-capacity/basic-capacities/custom-page-structure/)
    *
-   * 具体申请入口在[「控制台」-「我的应用」](https://developer.open-douyin.com/console?type=1)-「具体小程序」-「能力」-「互动能力」中完成自定义导航栏权限申请
+   * 具体申请入口在 [「控制台」-「我的应用」](https://developer.open-douyin.com/console?type=1)-「具体小程序」-「能力」-「互动能力」中完成自定义导航栏权限申请
    *
-   * 注意：custom 需要申请权限，否则会阻碍代码包上传，2022 年 5 月 23 日会强制变动，详细参考[获取小程序页面结构自定义能力规范](https://developer.open-douyin.com/docs/resource/zh-CN/mini-app/operation/platform-capabilities/custom-page-structure/custom/)
+   * 注意：custom 需要申请权限，否则会阻碍代码包上传（2022 年 5 月 23 日起已强制生效），详见 [获取小程序页面结构自定义能力规范](https://developer.open-douyin.com/docs/resource/zh-CN/mini-app/operation/platform-capabilities/custom-page-structure/custom/)
    *
    * "default" 默认样式
    *
@@ -65,7 +65,7 @@ export interface MpToutiao {
   /**
    * 顶部窗口的背景色，仅 iOS 支持
    *
-   * @default 同 backgroundColor
+   * 默认值与 backgroundColor 相同
    *
    * @format color
    */
@@ -74,7 +74,7 @@ export interface MpToutiao {
   /**
    * 底部窗口的背景色，仅 iOS 支持
    *
-   * @default 同 backgroundColor
+   * 默认值与 backgroundColor 相同
    *
    * @format color
    */
@@ -127,7 +127,7 @@ export interface MpToutiao {
       /**
        * 骨架屏显示时的动画
        *
-       * @default 'spin'
+       * @default "spin"
        */
       loading?: 'spin' | 'chiaroscuro' | 'shine'
 
@@ -140,9 +140,9 @@ export interface MpToutiao {
         /**
          * 骨架页面中图片块形状
          *
-         * circle 圆形
+         * "circle" 圆形
          *
-         * rect 矩形
+         * "rect" 矩形
          *
          * @default "rect"
          */
@@ -163,7 +163,7 @@ export interface MpToutiao {
       /**
        * 骨架页面中被视为按钮块的配置
        *
-       * @default { color: '#efefef }
+       * @default { color: '#efefef' }
        */
       button?: {
         /**
@@ -197,14 +197,14 @@ export interface MpToutiao {
       mode?: 'fullscreen' | 'auto'
 
       /**
-       * CSS单位，元素绝对定位都使用 "vw" 与 "vh"
+       * CSS 单位，元素绝对定位默认使用 "vw" 与 "vh"
        *
        * @default "vw"
        */
       cssUnit?: 'px' | 'rem' | 'vw' | 'vh' | 'vmin' | 'vmax'
 
       /**
-       * 生成骨架屏页面中 css 值保留的小数点位数，默认为 4
+       * 生成骨架屏页面中 CSS 值保留的小数点位数
        *
        * @default 4
        */
@@ -212,11 +212,6 @@ export interface MpToutiao {
 
       [x: string]: any
     }
-
-    /**
-     * 页面路径同骨架屏文件的对应关系
-     */
-    page?: Record<string, string>
 
     [x: string]: any
   }

@@ -49,12 +49,14 @@ export interface MpAlipay {
   /**
    * 仅支持 iOS，是否支持手势返回
    *
+   * uni-app 文档标注默认值为 "NO"，支付宝官方文档标注默认值为 "YES"
+   *
    * @default "NO"
    */
   gestureBack?: 'YES' | 'NO'
 
   /**
-   * 页面上拉触底时触发时距离页面底部的距离，单位为 px，详情可查看 [页面事件处理函数](https://opendocs.alipay.com/mini/framework/page-detail#%E9%A1%B5%E9%9D%A2%E4%BA%8B%E4%BB%B6%E5%A4%84%E7%90%86%E5%87%BD%E6%95%B0)
+   * 页面上拉触底事件触发时距页面底部的距离，单位为 px，详情可查看 [页面事件处理函数](https://opendocs.alipay.com/mini/framework/page-detail#%E9%A1%B5%E9%9D%A2%E4%BA%8B%E4%BB%B6%E5%A4%84%E7%90%86%E5%87%BD%E6%95%B0)
    *
    * @desc [1.19.0](https://opendocs.alipay.com/mini/framework/compatibility)，目前 iOS 在 page.json 下设置无效，只能全局设置
    */
@@ -72,11 +74,11 @@ export interface MpAlipay {
    *
    * 当设置为 false 时，2 rpx 将恒等于 1 px，不再根据屏幕宽度进行自适应，此时 750 rpx 将不再等于 100% 宽度
    *
-   * @desc [1.23.0](https://opendocs.alipay.com/mini/framework/compatibility)
-   *
    * @default true
+   *
+   * @desc [1.23.0](https://opendocs.alipay.com/mini/framework/compatibility)；[2.10.44](https://opendocs.alipay.com/mini/framework/compatibility) 起支持 "scale-factor" / "screen-width"
    */
-  responsive?: boolean
+  responsive?: boolean | 'scale-factor' | 'screen-width'
 
   /**
    * 是否进入时显示导航栏的 loading
@@ -123,6 +125,24 @@ export interface MpAlipay {
    * @desc [支付宝客户端 10.5.30](https://opendocs.alipay.com/mini/framework/compatibility)
    */
   navigationBarFrontColor?: 'black' | 'white'
+
+  /**
+   * 在中屏和大屏下是否全屏展示，设为 false 时会将窗口缩放并居中展示
+   *
+   * @default false
+   *
+   * @desc 支付宝客户端 12.12.38
+   */
+  resizable?: boolean
+
+  /**
+   * iPhone Duo 是否开启非裁剪模式
+   *
+   * @default "compatible"
+   *
+   * @desc 支付宝客户端 12.12.38
+   */
+  duoLayoutMode?: 'compatible' | 'full'
 
   [x: string]: any
 }

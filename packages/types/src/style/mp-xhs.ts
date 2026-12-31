@@ -1,7 +1,7 @@
 import type { HEXColor, ThemeVar } from '../common'
 
 /**
- * 设置编译到 mp-xhs 平台的特定样式，配置项参考 <https://miniapp.xiaohongshu.com/doc/DC813994#anchorId-window>>
+ * 设置编译到 mp-xhs 平台的特定样式，配置项参考 <https://miniapp.xiaohongshu.com/doc/DC813994#anchorId-window>
  *
  * 相应的类型是 MpXhs
  *
@@ -69,19 +69,6 @@ export interface MpXhs {
    * @default "dark"
    */
   backgroundTextStyle?: 'dark' | 'light' | ThemeVar
-
-  /**
-   * 屏幕旋转设置，支持 auto / portrait / landscape
-   *
-   * "auto" 自动
-   *
-   * "portrait" 竖屏
-   *
-   * "landscape" 横屏
-   *
-   * @default "portrait"
-   */
-  pageOrientation?: 'auto' | 'portrait' | 'landscape'
 
   [x: string]: any
 }

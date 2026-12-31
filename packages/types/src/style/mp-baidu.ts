@@ -36,9 +36,9 @@ export interface MpBaidu {
    *
    * "custom" 自定义导航栏，只保留右上角胶囊按钮
    *
-   * @desc 2.10.34
-   *
    * @default "default"
+   *
+   * @desc 2.10.34
    */
   navigationStyle?: 'default' | 'custom'
 
@@ -46,6 +46,8 @@ export interface MpBaidu {
    * 窗口的背景色，支持 HEX 颜色
    *
    * @default "#FFFFFF"
+   *
+   * @format color
    */
   backgroundColor?: HEXColor | ThemeVar
 
@@ -95,14 +97,14 @@ export interface MpBaidu {
    *
    * "none" 不响应
    *
-   * @desc 基础库版本 3.200.1
-   *
    * @default "auto"
+   *
+   * @desc 基础库版本 3.200.1
    */
   textSizeAdjust?: 'auto' | 'none'
 
   /**
-   * 屏幕旋转设置，支持 auto / portrait / landscape
+   * 屏幕旋转设置，支持 "auto" / "portrait" / "landscape"
    *
    * "auto" 自动
    *
@@ -110,9 +112,9 @@ export interface MpBaidu {
    *
    * "landscape" 横屏
    *
-   * @desc 基础库版本 3.450.8，web 化暂不支持
-   *
    * @default "portrait"
+   *
+   * @desc 基础库版本 3.450.8，Web 化暂不支持
    */
   pageOrientation?: 'auto' | 'portrait' | 'landscape'
 

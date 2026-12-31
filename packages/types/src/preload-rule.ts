@@ -14,7 +14,7 @@ export interface PreloadRuleItem {
    *
    * "all" 不限网络
    *
-   * "wifi" 仅 wifi 下预下载
+   * "wifi" 仅 Wi-Fi 下预下载
    *
    * @default "wifi"
    */
