@@ -16,15 +16,13 @@ export function ensureHomePageFirst(pagesArray: InternalPages | undefined, homeP
   if (!pagesArray || pagesArray.length === 0)
     return
 
-  // 从 pages.json 合并而来的条目可能缺少内部 `type` 标记（手写条目
-  // 从不携带它）。当 homePath 的任何变体都不带首页标记时，退回到按
-  // 路径匹配。扫描出的条目总带标记，所以光靠 `type === 'home'` 就能
-  // 收集到每个平台的首页变体
+  // 从 pages.json 合并而来的条目可能缺少内部 `type` 标记（手写条目不含该字段）。
+  // 当 homePath 的所有变体均无首页标记时，回退为按路径匹配。
+  // 扫描生成的条目始终包含 `type` 标记，可直接收集各平台的首页变体。
   const isHome = pagesArray.map((page: InternalPageItem) => page.type === 'home')
   if (homePath && !pagesArray.some((page: InternalPageItem) => page.path === homePath && page.type === 'home')) {
-    // 首页路径的每个变体都要标记，不能只标第一个：各平台的变体在
-    // 各自的 #ifdef 块里，只标第一个的话，其他平台的变体会一直卡在
-    // 非首页条目后面，要等之后的写入才碰巧修复
+    // 必须标记 homePath 的全部变体；若仅标记首个变体，其余平台的条件块变体
+    // 会滞留在非首页条目之后
     pagesArray.forEach((page: InternalPageItem, index: number) => {
       if (page.path === homePath)
         isHome[index] = true
@@ -93,14 +91,13 @@ export function ensureHomePageFirst(pagesArray: InternalPages | undefined, homeP
 }
 
 /**
- * 删除本轮扫描不到、但确实由插件生成的分包。
+ * 删除本轮扫描未命中且由插件生成的分包。
  *
- * 不删的话，这个 root 会以空分包进入本平台构建产物（app.json 里留
- * 一个指向不存在目录的 pages 数组）。手写分包没有生成标记，原样保留。
+ * 保留空分包会在本平台构建产物的 `app.json` 中留下指向不存在目录的 `root`。
+ * 手写分包没有生成标记，保持不变。
  *
- * 倒序遍历；删除条目注释符号再 splice，让 comment-json 把 `#ifdef`
- * 块和用户注释一起带走。`after-value:i`（条目的 `}` 和 `,` 之间的
- * 用户注释）也必须删掉：splice 只挪注释、不删注释。
+ * 倒序遍历并先删除条目注释符号再执行 splice，确保 `#ifdef` 块、用户注释及
+ * `after-value:i`（`}` 与 `,` 之间的注释）一并移除；`splice` 本身只移动不删除注释。
  */
 export function removeStaleSubPackages(subPackagesArray: CommentArray<CommentObject>, staleRoots: readonly string[]): void {
   for (let i = subPackagesArray.length - 1; i >= 0; i--) {

@@ -419,11 +419,10 @@ export class PageContext {
   /**
    * 让监听路径与当前配置依赖保持一致
    *
-   * 只新增路径，从不 unwatch：chokidar 对文件调用 unwatch 会连带
-   * 拆掉父目录监听，新建文件就再也发现不了。因此监听集合是并集，
-   * 会随着会话累积；每次刷新都按当前依赖重建配置监听计划，
-   * 真正决定是否触发的始终是计划里的依赖集合（恢复目录除外，那是
-   * 故意留的兜底）。
+   * 只新增路径，不调用 unwatch：chokidar 对文件调用 unwatch 会连带移除
+   * 父目录监听，导致无法发现新建文件。监听集合随会话单调累积；每次刷新
+   * 均按当前依赖重建配置监听计划，事件是否触发始终取决于计划中的依赖集合
+   * （恢复目录作为显式保留项）。
    */
   private refreshConfigWatchers(): void {
     // 临时产物目录在计划构建时排除，避免加载器写入和清理文件触发配置重载
@@ -495,11 +494,10 @@ export class PageContext {
   /**
    * 排空页面事件队列；失败只记录，不让 Promise 拒绝
    *
-   * 页面事件的回调走这里而不是直接调 {@link updatePagesJSON}：一旦
-   * 它拒绝（拿不到文件锁、声明文件写不进去），就成了未处理的拒绝，
-   * Node 默认直接终止进程。开发时正在编辑文件，一次偶发的锁冲突
-   * 不该把 dev server 打死。用户改一次文件就会再触发一次事件，
-   * 所以这里报错即可。
+   * 页面事件回调通过该方法执行，不直接调用 {@link updatePagesJSON}：
+   * 若直接拒绝（如锁竞争或声明写入失败），未处理的 Promise 拒绝会终止
+   * Node 进程。此处仅记录错误，避免偶发锁冲突中断开发服务器；后续文件变更
+   * 会重新触发生成。
    */
   private async flushPageUpdates(): Promise<void> {
     try {
@@ -613,10 +611,9 @@ export class PageContext {
       // 做位置调整
       const homePath = this.pageMetaData.find(meta => meta.type === 'home')?.path
 
-      // 整个"读 → 合并 → 写"都锁在 pages.json 模块里的同一把文件锁内，
-      // 两个终端同时跑（dev:mp-weixin + dev:mp-alipay）也不会把彼此的
-      // 条件编译输出写坏。tabBar 在这之前算好、存到 this.tabBar，
-      // 后面的类型声明用同一份结果
+      // 读取、合并与写入均在 pages.json 模块的同一把文件锁内完成，避免多终端
+      // 并发运行（如 dev:mp-weixin 与 dev:mp-alipay）损坏彼此的条件编译输出。
+      // tabBar 在写入前计算并保存到 this.tabBar，供后续类型声明复用。
       this.tabBar = await this.resolveTabBar()
       this.generatedSnapshot = createPagesSnapshot({
         pages: this.pageMetaData,
@@ -663,9 +660,8 @@ export class PageContext {
         this.options.onAfterWriteFile(this.resolvedPagesJSONPath, result.content)
       }
 
-      // 配置加载期间刚发现的依赖这时才进入监听集合，它在此之前发生的
-      // 修改可能已经被启动时的索引过滤掉了。补跑一轮，用最新内容再生成
-      // 一次；下一轮依赖集合没有扩大，不会再排下一次
+      // 配置加载期间新发现的依赖此时才进入监听集合，其加载前的修改可能已被
+      // 旧索引过滤。此处再次执行一次生成以应用最新内容；后续若依赖未扩大则不会重复排队。
       if (this.configWatch.consumeExpanded() && !this.disposed)
         this.queuePageUpdate()
 
@@ -1098,8 +1094,8 @@ export class PageContext {
         return normalizePath(path.relative(basePath, normalizePath(path.resolve(basePath, v))))
       })
 
-      // 先按路径精确匹配；匹配不到再退回到"路径以 /配置值 结尾"的
-      // 后缀匹配，处理页面目录不在 outDir 里的情况（如测试环境）
+      // 先按路径精确匹配；未命中时回退为后缀匹配（`/${configPath}`），
+      // 兼容页面目录位于 outDir 之外的场景（如测试环境）
       const matchHomePage = (itemPath: string, configPath: string): boolean => {
         if (itemPath === configPath)
           return true
@@ -1162,13 +1158,9 @@ export class PageContext {
 
     for (const [root, pages] of pagesByRoot) {
       const globPackage = subPackages?.find(v => v.root === root)
-      // 用户配置里的分包页面路径按 pages.json 的惯例相对 root 书写
-      // （如 root 为 'pkg' 时写 'detail'）。合并前先换算成和扫描结果
-      // 一样的基准（相对 outDir），两边路径才能对上号，合并后也才能
-      // 统一转回相对 root 的形式；不做这一步，用户路径会被当成相对
-      // root 已换算过的路径再换算一次，得到 '../detail' 这样的坏路径。
-      // 已经带 root 前缀的写法（旧版容许的格式）保持原样，重复拼接
-      // 会把路径弄坏
+      // 用户配置的分包页面路径按 pages.json 惯例相对 root 书写（如 root 为 'pkg' 时写 'detail'）。
+      // 合并前先换算为相对 outDir 的基准，与扫描结果对齐；合并后再统一转回相对 root。
+      // 已带 root 前缀的旧格式保持不变，避免重复拼接导致路径错误。
       const overrides = globPackage?.pages?.map((page) => {
         if (!page.path || page.path.startsWith(`${root}/`))
           return page

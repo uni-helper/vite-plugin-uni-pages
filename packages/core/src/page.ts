@@ -51,9 +51,8 @@ export class Page {
     path: PagePath,
   ) {
     this.path = path
-    // 只从路径末尾剥掉扩展名。目录名里也可能带点（如
-    // pages/my.vue/index.vue），如果按"第一次出现的位置"替换，目录名
-    // 会被啃掉一块、真正的扩展名反而留着
+    // 仅从路径末尾移除扩展名。目录名可能含点（如 pages/my.vue/index.vue），
+    // 按首个匹配位置替换会误删目录名并保留真实扩展名。
     const ext = extname(path.relativePath)
     this.uri = normalizePath(ext
       ? path.relativePath.slice(0, -ext.length)
@@ -143,8 +142,8 @@ export class Page {
     }
     catch (err: any) {
       debug.error(err)
-      // 光写进 debug 通道用户看不见：宏求值失败时页面退回默认配置，
-      // 而转换阶段照样会把宏从产物里删掉，必须在正常输出里留下信号
+      // 仅写入 debug 通道时用户无法察觉：宏求值失败后页面回退为默认配置，
+      // 转换阶段仍会替换宏调用，因此需在标准日志中输出警告。
       const logger = this.environment.getLogger?.()
       logger?.warn(err?.message ?? String(err), { timestamp: true })
       if (this.snapshot)
@@ -154,8 +153,8 @@ export class Page {
 
     let raw = ''
     try {
-      // 页面被跳过时 JSON.stringify(undefined) 返回 undefined，
-      // 统一换成空字符串，`raw` 就一直是字符串，变更检测才靠得住
+      // 页面被跳过时 JSON.stringify(undefined) 返回 undefined；统一转换为空字符串，
+      // 确保 `raw` 始终为字符串并保证变更检测可靠。
       raw = JSON.stringify(meta) ?? ''
     }
     catch {

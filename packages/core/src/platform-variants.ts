@@ -33,7 +33,7 @@ import type { CommentArray, CommentLineToken, CommentObject, CommentSymbol } fro
  * 从 comment-json 的注释符号里读 #ifdef（pages-json.ts 的
  * mergePlatformItems），对象侧（tabBar 外观属性）从原始文本里读重复
  * 键（tab-bar.ts 的 mergeTabBarProps：comment-json 解析时同一个键
- * 只留最后一个，「同一个属性按平台写多个值」只能靠文本扫描捞回来）。
+ * 只保留最后一个；同属性的多平台值需通过文本扫描从原文提取）。
  */
 
 /** 一个跨平台变体：载荷 + 拥有平台 */
@@ -188,7 +188,7 @@ export function orderVariantLists<P, V extends PlatformVariant<P> = PlatformVari
 
   // 部分覆盖：既有键保持磁盘序，只落位新增的键。磁盘序要包含
   // 那些在合并时被跳过、随后又被当前配置加回来的旧键，它们的原始
-  // 位置不能丢（否则每次重跑都会把它们甩到末尾，文件来回翻转）
+  // 原始位置不能丢失，否则每次重跑会将这些键移到末尾导致文件顺序翻转
   const existingOrder = options.diskOrder ?? diskOrder
   const ordered = existingOrder.filter(key => mergedMap.has(key))
   const placed = new Set(ordered)

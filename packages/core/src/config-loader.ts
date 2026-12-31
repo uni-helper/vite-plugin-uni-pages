@@ -100,7 +100,7 @@ function recoveryCandidatesFor(specifier: string, importerDirectory: string): st
   const candidates = candidateExtensions.map(extension => `${base}${extension}`)
   for (const extension of candidateExtensions.slice(1))
     candidates.push(path.join(base, `index${extension}`))
-  // `./typed.js` 在 TS 里落到 typed.ts；写死扩展名时只剩这一种可能
+  // `./typed.js` 在 TypeScript 中对应 `typed.ts`；显式扩展名仅映射此别名
   for (const [extension, aliases] of Object.entries(typescriptAliases)) {
     if (base.endsWith(extension)) {
       for (const alias of aliases)

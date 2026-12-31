@@ -142,11 +142,11 @@ function readJsonStringToken(content: string, start: number): [string, number] |
  * 同一个键出现多次只留最后一个，而"同一个属性按平台写多个值"靠的
  * 就是重复键。
  * 这些信息一旦解析就丢了，所以必须从原始文本里捞回来。
- * tabBar 不是对象、或文件结构看不懂时返回 undefined。
+ * tabBar 不是对象或文件结构无法解析时返回 undefined。
  */
 export function extractTabBarProps(content: string): Map<string, RawTabBarProp[]> | undefined {
-  // 编辑器可能带 BOM 保存；comment-json 能解析 BOM，文本扫描也必须
-  // 跳过它，否则整个 tabBar 属性区被当成读不懂，其他平台的值会被删
+  // 编辑器可能带 BOM 保存；comment-json 支持 BOM，文本扫描也须跳过 BOM，
+  // 避免 tabBar 属性区无法解析并丢失其他平台的值
   let i = skipJsoncFiller(content, content.charCodeAt(0) === 0xFEFF
     ? 1
     : 0)
@@ -184,13 +184,10 @@ function parseTabBarProps(content: string, interiorStart: number): Map<string, R
   const props = new Map<string, RawTabBarProp[]>()
   let beforeComments: string[] = []
   let i = skipJsoncFiller(content, interiorStart, beforeComments)
-  // 条件栈：手写的条件块可以一次包住好几个属性（#ifdef 后面跟几行
-  // 属性、最后才 #endif）。栈顶就是当前属性待在哪个条件里。旧代码只
-  // 看每个属性自己紧挨着的注释，块里第二个之后的属性全部当成没有条
-  // 件处理，被别的平台顶掉或漏出去。每个处于条件中的属性注册时都
-  // 带上完整的包裹（开头指令 + 结尾 #endif），互相独立：渲染按键分
-  // 组、按平台排序会把属性的顺序打乱，谁都不依赖邻居，输出才不会
-  // 出现没闭合的 #ifndef
+  // 条件栈：手写条件块可一次包裹多个属性，栈顶记录当前属性所属条件。
+  // 若仅读取相邻注释，块内后续属性会被视为无条件属性并发生覆盖或泄漏。
+  // 每个条件属性注册时均携带完整的开始指令与 `#endif`，保证按键分组和
+  // 按平台排序后每个条件块仍独立闭合。
   const openConditions: string[] = []
   const applyCommentsToStack = (comments: string[]): void => {
     for (const comment of comments) {

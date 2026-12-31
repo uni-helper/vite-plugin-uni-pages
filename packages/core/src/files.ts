@@ -73,17 +73,14 @@ export function resolvePagesJsonPath(root: string, outDir: string): string {
 }
 
 /**
- * 确保这个路径上有一个能用的 pages.json 文件。
+ * 确保路径存在且为可读写普通文件。
  *
- * 文件不存在时创建一个占位文件，占位内容很快会被下一次生成覆盖。
- * 已存在的文件绝不删除重建：删它会悄悄弄丢手写的内容（只读的文件
- * 也能被删除，只要它所在的目录可写），所以"路径存在但不是普通文件、
- * 或者读不了也写不了"都算必须由用户自己修的硬错误（例如
- * `chmod u+w`）。
+ * 文件不存在时创建占位文件，占位内容会在下一次生成时被覆盖。
+ * 已存在的文件不会被删除或重建，因为删除可能丢失手写内容（在目录可写时，
+ * 只读文件同样可被删除）。路径不是普通文件或缺少读写权限时直接报错。
  *
  * @param path - 待检查的文件路径
- * @throws 路径存在但不是普通文件、缺少读写权限，或占位文件创建失败时
- *          抛出
+ * @throws 路径存在但不是普通文件、缺少读写权限，或占位文件创建失败时抛出
  */
 export function checkPagesJsonFileSync(path: fs.PathLike): void {
   try {
@@ -125,35 +122,29 @@ export function checkPagesJsonFileSync(path: fs.PathLike): void {
 }
 
 /**
- * 同一个进程里按文件路径排的等待队列（先来后到）。
+ * 进程内按文件路径排序的 FIFO 等待队列。
  *
- * 同进程的调用方先在这里排队，不直接去抢 OS 锁：抢锁靠不断重试，
- * 可能有人运气差总抢不到（比如 dev server 启动时监听器 `add` 事件
- * 一拥而上）。排队保证人人都轮得到。下面的 OS 锁负责挡住其他进程。
+ * 同进程调用方先在队列中排队，再请求操作系统文件锁，避免并发重试导致
+ * 饿死（例如 dev server 启动时大量 `add` 事件同时到达）。OS 锁负责跨进程互斥。
  */
 const lockQueues = new Map<string, Promise<unknown>>()
 
 /**
- * 拿到文件的独占锁后运行任务，运行完自动放锁。
+ * 获取文件独占锁后执行任务，任务完成后自动释放锁。
  *
- * 它保护"读文件 → 算新内容 → 写回"的整个过程：锁从 `task` 开始
- * 一直拿到它结束，别的进程看不到、也覆盖不了写了一半的文件。
- * pages.json 的生成靠这一点：新内容要根据当前文件来算（里面有其他
- * 平台的 `#ifdef` 块）。
+ * 锁覆盖“读取 → 计算 → 写回”完整过程，防止其他进程读到或覆盖写入中的文件。
+ * `pages.json` 依赖已有内容中的 `#ifdef` 块进行合并，必须串行化更新。
  *
- * 同进程的调用方先在上面那条按路径的队列里排队，再碰 OS 锁；下面的
- * 重试只用来等其他进程放锁。
+ * 同进程调用方先通过 `lockQueues` 排队，再请求 OS 锁；重试仅针对跨进程锁竞争。
  *
  * @param path - 要加锁的文件路径
  * @param task - 在锁内运行的异步任务；返回值原样返回给调用方
- * @param retry - 锁被别人拿着时的重试次数，默认 3
- * @returns `task` 的结果；一直拿不到锁时为 `undefined`
+ * @param retry - 锁被其他进程持有时的重试次数，默认 3
+ * @returns `task` 的结果；重试耗尽仍未获锁时返回 `undefined`
  * @throws 权限不足、路径缺失等非竞争错误原样抛出，不重试
  */
 export function withFileLock<T>(path: string, task: () => Promise<T>, retry = 3): Promise<T | undefined> {
-  // 排在上一个人做完后开始（忽略他的成败，失败的前一个不会拖累后
-  // 一个），保证先来后到。Map 用文件路径当键，要加锁的文件就几个，
-  // 不用清理
+  // 在前一个任务结束后执行（忽略其成败），保证先入先出；锁定文件路径数量有限，无需清理 Map
   const previous = lockQueues.get(path) ?? Promise.resolve()
   const current = previous
     .catch(() => {})
@@ -162,25 +153,21 @@ export function withFileLock<T>(path: string, task: () => Promise<T>, retry = 3)
   return current
 }
 
-/** 去拿 OS 级的锁（拿不到就等一会儿再试，防的是其他进程），拿到后运行任务 */
+/** 获取操作系统文件锁后执行任务；若被其他进程持有则等待并重试 */
 async function acquireAndRun<T>(path: string, task: () => Promise<T>, retry: number): Promise<T | undefined> {
   for (let attempt = retry; attempt > 0; attempt--) {
     let release: (() => Promise<void>) | undefined
     try {
-      // proper-lockfile 4.x 的默认规则（源码实测）：锁文件 10 秒没续期
-      // 就算"主人挂了"，别的进程可以夺走；持锁期间它每 5 秒默默续一
-      // 次。万一哪个进程真的冻结超过 10 秒、锁被别人抢走，它干完活
-      // 释放时会直接抛错（onCompromised 默认 throw）。插件锁内只做
-      // "读 pages.json → 合并 → 写回"，毫秒级完事，离 10 秒很远，
-      // 所以不额外调这些参数
+      // proper-lockfile 4.x 默认在锁文件 10 秒未续期时视为过期并允许接管，
+      // 持锁期间每 5 秒续期一次。若进程冻结超过 10 秒导致锁被接管，释放时会抛出错误
+      // （onCompromised 默认 throw）。锁内仅执行毫秒级的读写合并，沿用默认参数。
       release = await lockfile.lock(path, { realpath: false })
     }
     catch (error) {
-      // 只有锁被别的进程拿着（ELOCKED）才值得等；权限不足、父目录缺失
-      // 之类的错误重试也没用，直接抛出，保留真实错误码和路径
+      // 仅对锁竞争（ELOCKED）重试；权限不足、父目录缺失等错误直接抛出并保留原始错误码
       if ((error as NodeJS.ErrnoException).code !== 'ELOCKED')
         throw error
-      // 最后一次失败后不再等待，直接按拿不到锁返回
+      // 最后一次失败后直接返回 undefined，不再等待
       if (attempt > 1)
         await sleep(500)
       continue

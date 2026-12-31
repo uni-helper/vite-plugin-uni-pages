@@ -51,9 +51,8 @@ export function mergeTabBarProps(
   for (const [key, variants] of rawProps || []) {
     if (key === 'list')
       continue
-    // 先登记键，再过滤变体。当前平台自己的旧属性在下面会被跳过，如果
-    // 只等存活变体来建键，这个键会从 Map 里消失、再被当前配置追加到
-    // 末尾，两个平台轮流运行时属性顺序每次都会翻转
+    // 先登记键再过滤变体：若待有存活变体时才建键，当前平台的旧属性被跳过后
+    // 该键会从 Map 中移除并重新追加到末尾，导致双平台交替运行时顺序翻转。
     const keyVariants = variantsOf(key)
     for (const raw of variants) {
       const valueStr = JSON.stringify(raw.value)
@@ -97,8 +96,7 @@ export function mergeTabBarProps(
     }
   }
 
-  // 只属于其他平台、且本轮没有任何变体存活的键不输出；保留键的登记
-  // 顺序即可，渲染阶段不需要空列表
+  // 仅属于其他平台且本轮无存活变体的键不输出；保留 Map 的登记顺序即可
   for (const [key, variants] of merged) {
     if (variants.length === 0)
       merged.delete(key)

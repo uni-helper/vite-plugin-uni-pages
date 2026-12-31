@@ -13,25 +13,23 @@ import { hasGenerationMarker } from './platform-variants'
 import { mergeTabBarProps, renderTabBarListLines, renderTabBarPropLines } from './tab-bar'
 
 /**
- * pages.json 的读取、合并、写回
+ * pages.json 的读取、合并与写回
  *
- * 这个文件负责 pages.json 的主流程：
- * - 多个平台共用一个文件时，用 #ifdef 注释区分各自的条目（合并规则
- *   的核心在 platform-variants.ts，数组侧的适配在这里，对象侧
- *   tabBar 属性的适配在 tab-bar.ts）
- * - tabBar list 的条目顺序：配置覆盖全部既有条目时按配置顺序输出，
- *   否则新增条目落到声明位置、既有条目保持磁盘序（规则 6）
- * - 合并时保持首页排最前
- * - 写入"由插件生成"的标记，靠它识别哪些条目是插件写的
- * - 序列化格式（缩进、换行）
- * - 文件锁和原子写入，防止并发写坏文件
+ * 负责 pages.json 的主流程：
+ * - 多平台共用文件时使用 `#ifdef` 注释区分条目（共享规则位于 platform-variants.ts，
+ *   数组适配位于 pages-json-items.ts，tabBar 属性适配位于 tab-bar.ts）
+ * - tabBar list 条目顺序：配置覆盖全部既有条目时按配置顺序输出，否则新增条目插入
+ *   声明位置、既有条目保持磁盘顺序
+ * - 合并后保持首页位于数组开头
+ * - 写入生成标记以识别插件生成的条目
+ * - 处理缩进与换行等序列化格式
+ * - 通过文件锁与原子写入避免并发损坏文件
  *
- * 外部只需要用 writePagesJson（写文件）和 mergePagesJson（纯计算），
- * 不用接触 comment-json 的内部结构。
+ * 外部调用方仅需使用 `writePagesJson` 与 `mergePagesJson`。
  *
- * 当前平台用不到的区块怎么处理，分两种情况：
- * - tabBar 的外观属性：uni-app 条件编译能把整段剥掉，保留并包上 #ifdef
- * - 没有任何页面的分包：构建产物里会留下指向不存在目录的空壳，直接删掉
+ * 当前平台未使用的区块处理方式：
+ * - tabBar 外观属性：保留并以 `#ifdef` 包裹，由 uni-app 条件编译按平台剥离
+ * - 无页面的分包：直接删除，避免构建产物出现指向不存在目录的空分包
  */
 
 /** 由扫描/合并流水线组装出的路由数据 */
@@ -53,11 +51,9 @@ export interface PagesJsonData {
 /** 生成 pages.json 时怎么排版 */
 export interface PagesJsonFormatOptions {
   /**
-   * 压缩成一行输出，优先级高于 `indent`。单行 JSON 放不下注释，
-   * 生成标记、用户注释、所有 `#ifdef` 块都会丢失：只属于其他平台的
-   * 条目和区块会直接暴露在本平台的构建产物里（如外来的 tabBar
-   * list），tabBar 外观属性也变成"谁最后写谁说了算"。所以同一个
-   * 项目的所有平台要保持这个配置一致
+   * 压缩为单行输出，优先级高于 `indent`。单行 JSON 无法保留注释，会导致生成标记、
+   * 用户注释与 `#ifdef` 块全部丢失，并使其他平台的条目泄漏到当前构建产物、
+   * tabBar 外观属性以最后写入的进程为准。同一项目所有平台须保持一致。
    */
   minify?: boolean
   /** 缩进，空格数或字符串（如 '\t'） */
@@ -331,8 +327,7 @@ function mergeIntoPagesJson(existingContent: string, data: PagesJsonData, option
       pageJson.tabBar = TAB_BAR_PLACEHOLDER as unknown as TabBar
     }
     else {
-      // 紧凑输出放不下注释，按平台区分属性无从谈起：
-      // 保持历史上的"谁最后写谁说了算"
+      // 紧凑输出无法保留注释，无法按平台区分属性；以最后写入的进程为准
       const { list: _oldList, ...oldTabBarOthers } = oldTabBarObj || {}
       pageJson.tabBar = {
         ...(contributesProps ? tabBarOthers : oldTabBarOthers),
@@ -371,10 +366,9 @@ function isPrettyFormat(format: PagesJsonFormatOptions | undefined): boolean {
 }
 
 /**
- * 不碰文件系统，只做计算：把路由数据合并进现有 pages.json 文本
- * （多平台 `#ifdef` 块、首页重排、生成标记、过期分包清理）并序列化
- * 成字符串。文件锁、变更检测和原子写入都在 {@link writePagesJson}
- * 里；测试直接用字符串检查这个函数。
+ * 纯内存合并计算：将路由数据合并至现有 `pages.json` 文本（含多平台 `#ifdef` 块、
+ * 首页前置、生成标记与过期分包清理）并序列化为字符串。
+ * 文件锁、变更检测与原子写入位于 {@link writePagesJson}。
  *
  * @param existingContent - 当前 pages.json 文本，没有时传空字符串
  * @param data - 由扫描/合并流水线组装的路由数据

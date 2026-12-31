@@ -48,7 +48,7 @@ export type ExcludeIndexSignature<T> = {
 /**
  * 插件内部的页面信息
  * 在标准 PageItem 之上加了插件自己用的 `type` 标记。
- * 插件写的条目会带着它进 pages.json（之后的运行靠它找回首页）；
+ * 插件写入的条目携带 `type` 字段进入 pages.json，用于后续运行识别首页；
  * 只有比较两个条目相不相等时，会先把它去掉再比
  */
 export interface InternalPageItem extends PageItem {

@@ -15,7 +15,7 @@ export interface DeclarationInput {
   subPackages: SubPackages
   /** 合并后的 tabBar（配置文件与 definePage 声明的合体） */
   tabBar?: TabBar
-  /** 来自 pages.config.ts 的用户配置，tabBar 缺失时的兜底来源 */
+  /** 来自 pages.config.ts 的用户配置，tabBar 缺失时作为默认来源 */
   globConfig?: PagesConfig
 }
 

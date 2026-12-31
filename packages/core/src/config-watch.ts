@@ -80,9 +80,9 @@ export function buildConfigWatchPlan(input: ConfigWatchPlanInput): ConfigWatchPl
 /**
  * 配置事件判定与监听集合的当前视图。
  *
- * 监听器只新增路径、从不退回（chokidar 对文件 unwatch 会拆掉父目录监听），
- * 所以真正决定事件是否触发的始终是最近一次 `update` 的依赖集合；
- * `expanded` 用来在真实依赖集合扩大后补跑一轮生成。
+ * 监听器只新增路径、不调用 unwatch（chokidar 对文件 unwatch 会移除父目录监听），
+ * 因此事件是否触发始终取决于最近一次 `update` 的依赖集合；
+ * `expanded` 用于在真实依赖集合扩大后再次执行一次生成。
  */
 export class ConfigWatchIndex {
   private plan: ConfigWatchPlan = {
@@ -141,7 +141,7 @@ export class ConfigWatchIndex {
     return this.plan.paths.filter(file => !sharedRoot || (file !== sharedRoot && !isWithin(sharedRoot, file)))
   }
 
-  /** 依赖集合在上一次生成期间扩大时，消费一次补跑标记 */
+  /** 真实依赖集合在上一轮生成期间扩大时，消费一次补充生成标记 */
   consumeExpanded(): boolean {
     const expanded = this.expanded
     this.expanded = false

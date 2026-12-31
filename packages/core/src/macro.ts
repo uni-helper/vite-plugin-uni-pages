@@ -157,8 +157,8 @@ function parseSfcBlocks(code: string, filename: string, vaporOverride?: boolean)
 /**
  * 求值 Vue SFC 里的 definePage 宏，返回页面信息
  *
- * 扫描时用。解析或求值出错时，错误会交给调用方（Page.read），它会把
- * 这个页面退回成只含路径的简单信息。
+ * 扫描阶段调用。解析或求值失败时将错误交给调用方（Page.read），
+ * 调用方将该页面回退为仅含路径的默认配置。
  *
  * @param code - Vue SFC 源码
  * @param filename - SFC 文件名，用于错误提示和模块解析
@@ -187,9 +187,8 @@ export async function evaluateDefinePage(
       continue
 
     const [rawMacroOption] = macro.arguments
-    // definePage() 没传参数：读不出任何配置，当作没写这个宏处理
-    // （页面用默认配置，宏调用在转换时照样会删掉），而不是把 undefined
-    // 交给 babel 生成器报一个看不懂的错
+    // definePage() 未传参数时按无宏处理：页面使用默认配置，转换阶段替换为分号；
+    // 避免将 undefined 传入 babel 生成器产生难以理解的错误
     if (!rawMacroOption)
       return undefined
     const macroOption = unwrapMacroArgument(rawMacroOption)
@@ -231,8 +230,8 @@ export async function evaluateDefinePage(
     }
   }
 
-  // 没有任何块读出宏：有块解析失败时把第一个错误抛出去（调用方会警
-  // 告并退回默认配置），完全没失败就说明文件里本来就没有 definePage
+  // 无任何块解析出宏：若有块解析失败则抛出首个错误（调用方输出警告并回退为默认配置），
+  // 若均无错误则表示文件不包含 definePage 宏
   const failed = blocks.find(block => block.error)
   if (failed)
     throw failed.error
@@ -468,11 +467,8 @@ async function parseCode(options: { imports: string[], code: string, filename: s
     const dir = path.dirname(filename)
 
     // 创建支持动态 import 的新 VM 上下文。
-    // 这不是安全沙箱：故意暴露宿主的 `globalThis`（宏代码可能合法地
-    // 读取 process.env 等），宏代码因此拥有完整的 Node 能力。vm 边界
-    // 只防误伤（语法错误、死循环导致的超时、意外的全局变量），不防恶意
-    // 代码。definePage 本就是构建期的用户代码；安装一个不受信任的
-    // 项目已经意味着信任它的开发期脚本。
+    // 这不是安全沙箱：故意暴露宿主的 `globalThis`（宏代码可能读取 process.env）。
+    // vm 边界仅防止语法错误、死循环超时和意外全局变量污染，不隔离恶意代码。
     const exports: Record<string, any> = {}
     const module = { exports }
     const vmContext = {
@@ -489,9 +485,8 @@ async function parseCode(options: { imports: string[], code: string, filename: s
       // `./title.ts` 都行（engines 门槛内的 Node 自带 TS 剥离），TS 里
       // 省略扩展名的 `./title` 不行，require 不做 TS 的扩展名补全
       require: createRequire(path.join(dir, 'define-page.mjs')),
-      // 宏代码里的动态 import() 会被上面的 TypeScript 编译改写成
-      // require()，因此实际走不到这个绑定；留着它只是兜底（比如未来
-      // 编译行为变化），注意它按插件自身位置解析、不按页面位置
+      // 宏代码中的动态 import() 经 TypeScript 编译为 require()，正常不会命中该绑定；
+      // 保留该绑定以兼容未来编译行为变化，注意解析基准为插件目录而非页面目录。
       import: (id: string) => import(id),
 
       // 定时器相关

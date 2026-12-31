@@ -215,11 +215,9 @@ export function mergePlatformItems<T extends object = Record<string, unknown>>(s
   for (const variants of mergedMap.values())
     sortVariants(variants)
 
-  // 只有覆盖全部平台的条目才能不加 #ifdef 直接输出：没包裹的条目
-  // 所有平台都看得见，覆盖面小的条目必须包起来，免得漏进其他平台。
-  // resolvePlatformUnion 一定会把当前平台和标记里记的平台放进全集，
-  // 所以一次零贡献的运行也会逼着别人的条目保持包裹，早先运行记下
-  // 的平台身份也不会在平台重跑后丢失
+  // 仅覆盖全集平台的条目可无条件输出；覆盖部分平台的条目须以 #ifdef 包裹，
+  // 避免泄漏到其他平台。resolvePlatformUnion 始终包含当前平台及生成标记中的
+  // 平台，确保零贡献运行与其他平台重写后仍保留必要的条件包裹
   const platformUnion = resolvePlatformUnion(mergedMap, currentPlatform, lastPlatforms)
   const platformUnionStr = platformUnion.join(' || ')
 

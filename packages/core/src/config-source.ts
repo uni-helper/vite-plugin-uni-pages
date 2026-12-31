@@ -187,7 +187,7 @@ const ${importName} = (specifier, options) => ${prefix}_importFrom(specifier, ${
  * 生成配置执行所需的公共辅助模块源码
  *
  * @description 调用方将返回文本写入本轮 runtime.mjs；env 是配置图里 import.meta.env 的唯一一份
- * @param env import.meta.env 的值，来自 Vite 解析后的 config.env 或进程环境兜底
+ * @param env import.meta.env 的值，来自 Vite 解析后的 config.env 或进程环境默认值
  * @param define Vite 的定义映射，只应用 import.meta.env.* 条目
  * @returns 供配置打包使用的 ESM 源码
  */

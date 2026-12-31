@@ -168,9 +168,9 @@ export function VitePluginUniPages(userOptions: UserOptions = {}): UniPagesPlugi
         return null
       }
 
-      // 每个 script 块单独解析（在宏模块里）：一个块有语法错误
-      // （比如 @babel/parser 8 删掉的旧 `assert { ... }` 写法），
-      // 另一个块的宏照样能找到、照样删；同时移除全部顶层 definePage 调用
+      // 每个 script 块在宏模块中单独解析：单块语法错误（如 @babel/parser 8
+      // 已移除的 `assert { ... }` 语法）不影响其他块的宏识别与替换；
+      // 此处将所有顶层 definePage 调用替换为分号
       const macros = findDefinePageMacros(code, id, {
         onParseError: (block, error) => {
           this.warn(`[vite-plugin-uni-pages] Failed to parse ${block} in ${id}, its definePage macro may stay in the output: ${error instanceof Error
