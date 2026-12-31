@@ -195,7 +195,11 @@ describe('分包 glob', () => {
 
   it.each([
     '',
+    '   ',
+    './',
     '.',
+    'account/',
+    'account\\',
     '../account',
     '/account',
     'C:\\account',

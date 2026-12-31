@@ -110,10 +110,13 @@ function scanJsonValue(content: string, start: number): number {
     }
     return content.length
   }
-  // 没带引号的字面量（数字 / true / false / null）：读到下一个分隔符为止
+  // 没带引号的字面量（数字 / true / false / null）：读到下一个分隔符或注释起始符为止
   let i = start
-  while (i < content.length && !',{}[] \t\r\n"'.includes(content[i]))
+  while (i < content.length && !',{}[] \t\r\n"'.includes(content[i])) {
+    if (content[i] === '/' && (content[i + 1] === '/' || content[i + 1] === '*'))
+      break
     i++
+  }
   return i
 }
 

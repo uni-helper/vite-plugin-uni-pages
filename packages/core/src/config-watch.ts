@@ -10,7 +10,9 @@ import { configFileExtensions, configWatchDirectory, isConfigLoaderArtifact, nor
  * PageContext 再复制一份加载器的恢复状态。
  */
 export interface ConfigWatchPlan {
-  /** 当前依赖集合，按归一化绝对路径保存；事件只有命中这里才算配置变更 */
+  /** 已加载的真实依赖集合（不含恢复候选），用于判定依赖是否扩大 */
+  loadedFiles: readonly string[]
+  /** 当前依赖集合（含恢复候选），按归一化绝对路径保存；事件只有命中这里才算配置变更 */
   files: readonly string[]
   /** 目录导入失败时的恢复范围，允许补建入口或 package.json */
   directories: readonly string[]
@@ -34,15 +36,24 @@ function isWithin(directory: string, file: string): boolean {
 
 /** 把一次加载的输入归一化为可注册、可匹配的监听计划 */
 export function buildConfigWatchPlan(input: ConfigWatchPlanInput): ConfigWatchPlan {
-  const files = [
+  const loadedFiles = [
     ...new Set(
       [
         ...input.sourcePaths,
         ...input.dependencyPaths,
-        ...(input.recoveryCandidates ?? []),
       ]
         .map(file => normalizeConfigPath(file, input.root))
         .filter(file => !isConfigLoaderArtifact(file, input.artifactDirectory)),
+    ),
+  ]
+  const files = [
+    ...new Set(
+      [
+        ...loadedFiles,
+        ...(input.recoveryCandidates ?? [])
+          .map(file => normalizeConfigPath(file, input.root))
+          .filter(file => !isConfigLoaderArtifact(file, input.artifactDirectory)),
+      ],
     ),
   ]
   const directories = [
@@ -58,7 +69,12 @@ export function buildConfigWatchPlan(input: ConfigWatchPlanInput): ConfigWatchPl
     ]),
   ]
 
-  return { files, directories, paths }
+  return {
+    loadedFiles,
+    files,
+    directories,
+    paths,
+  }
 }
 
 /**
@@ -66,10 +82,17 @@ export function buildConfigWatchPlan(input: ConfigWatchPlanInput): ConfigWatchPl
  *
  * 监听器只新增路径、从不退回（chokidar 对文件 unwatch 会拆掉父目录监听），
  * 所以真正决定事件是否触发的始终是最近一次 `update` 的依赖集合；
- * `expanded` 用来在依赖集合扩大后补跑一轮生成。
+ * `expanded` 用来在真实依赖集合扩大后补跑一轮生成。
  */
 export class ConfigWatchIndex {
-  private plan: ConfigWatchPlan = { files: [], directories: [], paths: [] }
+  private plan: ConfigWatchPlan = {
+    loadedFiles: [],
+    files: [],
+    directories: [],
+    paths: [],
+  }
+
+  private loadedFiles = new Set<string>()
   private files = new Set<string>()
   private initialized = false
   private expanded = false
@@ -80,11 +103,12 @@ export class ConfigWatchIndex {
   ) {}
 
   update(plan: ConfigWatchPlan): void {
-    const nextFiles = new Set(plan.files)
-    if (this.initialized && [...nextFiles].some(file => !this.files.has(file)))
+    const nextLoadedFiles = new Set(plan.loadedFiles)
+    if (this.initialized && [...nextLoadedFiles].some(file => !this.loadedFiles.has(file)))
       this.expanded = true
     this.plan = plan
-    this.files = nextFiles
+    this.loadedFiles = nextLoadedFiles
+    this.files = new Set(plan.files)
     this.initialized = true
   }
 

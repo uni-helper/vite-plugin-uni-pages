@@ -3,6 +3,7 @@ import type { SFCDescriptor, SFCParseOptions } from '@vue/compiler-sfc'
 import type { UserPageItem } from './types'
 import { createRequire } from 'node:module'
 import path from 'node:path'
+import process from 'node:process'
 import vm from 'node:vm'
 import babelGenerate from '@babel/generator'
 import * as t from '@babel/types'
@@ -13,6 +14,8 @@ import * as ts from 'typescript'
 import { DefineConditional, isConditional } from './condition'
 import { debug } from './logger'
 import { isUniAppXProject, isUniAppXVapor } from './uni-app-x'
+
+const MACRO_TIMEOUT_MS = 1000
 
 /**
  * definePage 宏的解析与求值
@@ -179,7 +182,7 @@ export async function evaluateDefinePage(
     if (error)
       continue
 
-    const macro = findMacro(body, filename)
+    const macro = findMacros(body, filename)[0]
     if (!macro)
       continue
 
@@ -203,10 +206,13 @@ export async function evaluateDefinePage(
     // 写成函数的 definePage 会收到当前平台和一个 define() 帮手，
     // 用户不用自己读 process.env.UNI_PLATFORM 就能按平台写不同配置
     const parsedMeta = typeof parsed === 'function'
-      ? await parsed({
-          platform,
-          define: (base: Record<string, any>) => new DefineConditional(base),
-        })
+      ? await withMacroTimeout(
+          Promise.resolve(parsed({
+            platform,
+            define: (base: Record<string, any>) => new DefineConditional(base),
+          })),
+          filename,
+        )
       : parsed
 
     // define() 写的条件配置马上在这里按当前平台算出结果，
@@ -252,68 +258,79 @@ export function findDefinePageMacro(
   filename: string,
   options: ParseSfcOptions & { onParseError?: (block: string, error: unknown) => void } = {},
 ): CallExpression | undefined {
+  return findDefinePageMacros(code, filename, options)[0]
+}
+
+/**
+ * 在 Vue SFC 中定位所有顶层 definePage 宏调用但不求值
+ *
+ * 转换插件用它移除所有 script 块中的宏调用，避免双 script 块或重复调用时
+ * 在运行时残留未定义的 `definePage(...)`。
+ *
+ * @param code - Vue SFC 源码
+ * @param filename - 用于错误上报的 SFC 文件名
+ * @param options - 可选的解析选项与失败钩子
+ * @returns 全部合法的 definePage 调用表达式数组
+ */
+export function findDefinePageMacros(
+  code: string,
+  filename: string,
+  options: ParseSfcOptions & { onParseError?: (block: string, error: unknown) => void } = {},
+): CallExpression[] {
   const blocks = parseSfcBlocks(code, filename, options.vapor)
   const fatal = blocks.filter(block => block.fatal)
   if (fatal.length > 0) {
     for (const block of fatal)
       options.onParseError?.(block.name, block.error)
-    return undefined
+    return []
   }
 
+  const macros: CallExpression[] = []
   for (const { name, body, error } of blocks) {
     if (error) {
       options.onParseError?.(name, error)
       continue
     }
 
-    const macro = findMacro(body, filename)
-    if (macro)
-      return macro
+    macros.push(...findMacros(body, filename))
   }
 
-  return undefined
+  return macros
 }
 
 /**
- * 在 AST 中查找 definePage 宏调用
- * 支持函数表达式、箭头函数与对象表达式作为参数
+ * 在 AST 中查找所有合法的顶层 definePage 宏调用
+ * 支持函数表达式、箭头函数、对象表达式与 null 作为参数
  *
  * 已知限制：只在块的顶层语句里找，包进 if/try 等语句块里的调用
  * 不在此列（用户侧的说明写在 README 的 definePage 章节）
- *
- * @param stmts - AST 语句数组
- * @param filename - 用于错误上报的文件名
- * @returns definePage 调用表达式，未找到时为 undefined
  */
-function findMacro(stmts: t.Statement[], filename: string): t.CallExpression | undefined {
-  let macro: t.CallExpression | undefined
+function findMacros(stmts: t.Statement[], filename: string): t.CallExpression[] {
+  const macros: t.CallExpression[] = []
 
   for (const stmt of stmts) {
     let node: t.Node = stmt
     if (stmt.type === 'ExpressionStatement')
       node = stmt.expression
 
-    if (isCallOf(node, 'definePage')) {
-      macro = node
-      break
+    if (!isCallOf(node, 'definePage'))
+      continue
+
+    // 提取宏调用的第一个参数
+    let opt = node.arguments[0]
+    if (opt)
+      opt = unwrapMacroArgument(opt)
+
+    // 校验宏参数：仅支持函数、对象字面量或 null
+    if (opt && !t.isFunctionExpression(opt) && !t.isArrowFunctionExpression(opt) && !t.isObjectExpression(opt) && !t.isNullLiteral(opt)) {
+      debug.definePage(`definePage() only supports a function, object literal or null as argument: ${filename}`)
+      continue
     }
+
+    macros.push(node)
   }
 
-  if (!macro)
-    return
-
-  // 提取宏调用的第一个参数
-  let opt = macro.arguments[0]
-  if (opt)
-    opt = unwrapMacroArgument(opt)
-
-  // 校验宏参数：仅支持函数、对象字面量或 null
-  if (opt && !t.isFunctionExpression(opt) && !t.isArrowFunctionExpression(opt) && !t.isObjectExpression(opt) && !t.isNullLiteral(opt)) {
-    debug.definePage(`definePage() only supports a function, object literal or null as argument: ${filename}`)
-    return
-  }
-
-  return macro
+  return macros
 }
 
 type MacroArgument = t.Expression | t.SpreadElement | t.ArgumentPlaceholder
@@ -456,9 +473,11 @@ async function parseCode(options: { imports: string[], code: string, filename: s
     // 只防误伤（语法错误、死循环导致的超时、意外的全局变量），不防恶意
     // 代码。definePage 本就是构建期的用户代码；安装一个不受信任的
     // 项目已经意味着信任它的开发期脚本。
+    const exports: Record<string, any> = {}
+    const module = { exports }
     const vmContext = {
-      module: {},
-      exports: {},
+      module,
+      exports,
       __filename: filename,
       __dirname: dir,
       // createRequire 的参数按"文件名"解释，require 的相对路径从那个
@@ -491,6 +510,7 @@ async function parseCode(options: { imports: string[], code: string, filename: s
       URLSearchParams,
 
       // 进程与性能相关
+      process,
       performance,
 
       // 全局对象引用
@@ -502,7 +522,7 @@ async function parseCode(options: { imports: string[], code: string, filename: s
     const script = new vm.Script(jsCode, { filename })
 
     await script.runInNewContext(vmContext, {
-      timeout: 1000, // 设置超时，避免脚本长时间运行
+      timeout: MACRO_TIMEOUT_MS, // 设置超时，避免脚本长时间运行
     })
 
     // 取导出的值。`export default null` 转出来的结果是
@@ -515,5 +535,19 @@ async function parseCode(options: { imports: string[], code: string, filename: s
   }
   catch (error: any) {
     throw new Error(`EXEC SCRIPT FAIL IN ${filename}: ${error.message} \n\n${jsCode}\n\n`)
+  }
+}
+
+async function withMacroTimeout<T>(promise: Promise<T>, filename: string, timeoutMs = MACRO_TIMEOUT_MS): Promise<T> {
+  const timeout = Promise.withResolvers<never>()
+  const timer: NodeJS.Timeout = setTimeout(() => {
+    timeout.reject(new Error(`EXEC SCRIPT TIMEOUT IN ${filename}: definePage() exceeded ${timeoutMs}ms`))
+  }, timeoutMs)
+  timer.unref()
+  try {
+    return await Promise.race([promise, timeout.promise])
+  }
+  finally {
+    clearTimeout(timer)
   }
 }

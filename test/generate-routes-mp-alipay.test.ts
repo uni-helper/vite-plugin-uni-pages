@@ -206,7 +206,7 @@ describe('generate routes - mp-alipay platform', () => {
   })
 
   it('conditional-compilation page should show mp-alipay specific title', async () => {
-    const ctx = await createPages({ dir: 'playground/src/pages/define-page' })
+    const ctx = await createPages({ dir: 'playground/src/pages/define-page' }, { platform: 'mp-alipay' })
 
     const routes = JSON.parse(ctx.resolveRoutes())
     const conditionalPage = routes.find((r: any) => r.path.includes('conditional-compilation'))
@@ -216,7 +216,7 @@ describe('generate routes - mp-alipay platform', () => {
   })
 
   it('test-jsonc-with-comment page should not have H5-specific content', async () => {
-    const ctx = await createPages({ dir: 'playground/src/pages' })
+    const ctx = await createPages({ dir: 'playground/src/pages' }, { platform: 'mp-alipay' })
 
     const routes = JSON.parse(ctx.resolveRoutes())
     const jsoncPage = routes.find((r: any) => r.path.includes('test-jsonc-with-comment'))

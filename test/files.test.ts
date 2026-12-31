@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 import { describe, expect, it, vi } from 'vitest'
-import { checkPagesJsonFileSync, getPageFiles, isMissingFsError, resolveOptions } from '../packages/core/src'
+import { checkPagesJsonFileSync, getPageFiles, isMissingFsError, isTargetFile, resolveOptions } from '../packages/core/src'
 
 const options = resolveOptions({}, process.cwd())
 const pages = 'playground/src/pages'
@@ -28,6 +28,18 @@ describe('isMissingFsError', () => {
     ]
     for (const input of inputs)
       expect(isMissingFsError(input)).toBe(false)
+  })
+})
+
+describe('isTargetFile', () => {
+  it('仅匹配真实扩展名，拒绝无扩展名和点文件', () => {
+    expect(isTargetFile('vue')).toBe(false)
+    expect(isTargetFile('/a/b/nvue')).toBe(false)
+    expect(isTargetFile('/a/b/.vue')).toBe(false)
+    expect(isTargetFile('/a/b/index.vue')).toBe(true)
+    expect(isTargetFile('/a/b/index.nvue')).toBe(true)
+    expect(isTargetFile('/a/b/index.uvue')).toBe(true)
+    expect(isTargetFile('/a/b/index.notvue')).toBe(false)
   })
 })
 

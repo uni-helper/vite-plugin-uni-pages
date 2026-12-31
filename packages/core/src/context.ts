@@ -78,7 +78,7 @@ export class PageContext {
   private pendingPageUpdate: { full: boolean, files: Set<string> } | undefined
   /** 当前事件更新循环；dispose 时等待它排空 */
   private pendingPageFlush: Promise<void> | undefined
-  /** 页面监听启动参数；初始化失败时保留，后续生成会重试 */
+  /** 上一轮由页面监听启动的参数；初始化失败时保留，后续生成会重试 */
   private pageWatcherStart: { options: Parameters<PageSourceWatch['start']>[0], ignored: Parameters<PageSourceWatch['start']>[1] } | undefined
 
   /** 当前配置本地依赖及加载失败后仍需监听的恢复路径 */
@@ -212,11 +212,13 @@ export class PageContext {
    */
   async scanAndMerge(): Promise<void> {
     this.generatedSnapshot = undefined
-    this.refreshScanPlan()
-    await this.scanPages()
-    await this.scanSubPages()
-    this.startPageWatcher()
-    this.pageWatcher.refresh(this.requireScanPlan())
+    if (this.options.mergePages) {
+      this.refreshScanPlan()
+      await this.scanPages()
+      await this.scanSubPages()
+      this.startPageWatcher()
+      this.pageWatcher.refresh(this.requireScanPlan())
+    }
     await this.mergePageMetaData()
     await this.mergeSubPageMetaData()
   }
@@ -567,108 +569,115 @@ export class PageContext {
     const candidates = files?.map(file => this.findPages(file))
     // 未收录文件或身份变化需要完整刷新，不能沿用旧来源的内容缓存
     const incremental = !!candidates?.length && candidates.every(pages => pages.length > 0)
+    let changedIncrementalPages: Page[] = []
     if (incremental) {
       const pages = [
         ...new Set(candidates.flat()),
       ]
       await Promise.all(pages.map(page => page.read()))
-      if (!pages.some(page => page.hasChanged())) {
+      changedIncrementalPages = pages.filter(page => page.hasChanged())
+      if (changedIncrementalPages.length === 0) {
         debug.cache('Page metadata is unchanged, skipping generation')
         return false
       }
     }
 
-    this.generatedSnapshot = undefined
-    checkPagesJsonFileSync(this.resolvedPagesJSONPath)
-    this.options.onBeforeLoadUserConfig()
-    await this.loadUserPagesConfig()
-    this.options.onAfterLoadUserConfig(this.pagesGlobConfig)
-
-    if (this.options.mergePages) {
-      // hook 可能新建扫描目录（例如 glob 匹配的新目录），计划要在 hook 之后生成
-      this.options.onBeforeScanPages()
-      this.refreshScanPlan()
-      await this.scanPages(!incremental)
-      await this.scanSubPages(!incremental)
-      this.options.onAfterScanPages(this.pages, this.subPages)
-      this.startPageWatcher()
-      this.pageWatcher.refresh(this.requireScanPlan())
-    }
-
-    this.options.onBeforeMergePageMetaData(this.pages, this.pagesGlobConfig)
-    await this.mergePageMetaData()
-    await this.mergeSubPageMetaData()
-    this.options.onAfterMergePageMetaData(this.pageMetaData, this.subPageMetaData)
-
-    const pages = this.withUniPlatform
-      ? filterPlatformSuffixPages(this.pageMetaData, this.platform)
-      : this.pageMetaData
-
-    this.pageMetaData = dedupeByPath(pages)
-
-    this.options.onBeforeWriteFile(this.resolvedPagesJSONPath)
-
-    // 从 pages.json 合并回来的条目可能没有内部 `type` 标记（手写条目
-    // 从不带它），所以从扫描结果里解析首页路径，交给 pages.json 模块
-    // 做位置调整
-    const homePath = this.pageMetaData.find(meta => meta.type === 'home')?.path
-
-    // 整个"读 → 合并 → 写"都锁在 pages.json 模块里的同一把文件锁内，
-    // 两个终端同时跑（dev:mp-weixin + dev:mp-alipay）也不会把彼此的
-    // 条件编译输出写坏。tabBar 在这之前算好、存到 this.tabBar，
-    // 后面的类型声明用同一份结果
-    this.tabBar = await this.resolveTabBar()
-    this.generatedSnapshot = createPagesSnapshot({
-      pages: this.pageMetaData,
-      subPackages: this.subPageMetaData,
-      tabBar: this.tabBar,
-      globConfig: this.pagesGlobConfig,
-      homePath,
-    })
-    const result = await writePagesJson(this.resolvedPagesJSONPath, {
-      pages: this.pageMetaData,
-      subPackages: this.subPageMetaData,
-      tabBar: this.tabBar,
-      homePath,
-    }, {
-      platform: this.platform,
-      globConfig: this.pagesGlobConfig,
-      format: {
-        minify: this.options.minify,
-        indent: this.options.indent,
-        eol: this.options.eol,
-        insertFinalNewline: this.options.insertFinalNewline,
-      },
-    })
-    if (!result)
-      throw new Error(`[vite-plugin-uni-pages] Failed to acquire the pages.json file lock: ${this.resolvedPagesJSONPath}`)
-
-    // 声明文件写的是另一个文件（uni-pages.d.ts），不需要和 pages.json
-    // 用同一把锁。保持原有行为：不管内容变没变，都在 pages.json 计算
-    // 之后运行
+    let committed = false
     try {
-      await this.generateDeclaration()
-    }
-    catch (error) {
-      // pages.json 已提交，声明失败也不能丢失写入回调和页面更新通知
+      this.generatedSnapshot = undefined
+      checkPagesJsonFileSync(this.resolvedPagesJSONPath)
+      this.options.onBeforeLoadUserConfig()
+      await this.loadUserPagesConfig()
+      this.options.onAfterLoadUserConfig(this.pagesGlobConfig)
+
+      if (this.options.mergePages) {
+        // hook 可能新建扫描目录（例如 glob 匹配的新目录），计划要在 hook 之后生成
+        this.options.onBeforeScanPages()
+        this.refreshScanPlan()
+        await this.scanPages(!incremental)
+        await this.scanSubPages(!incremental)
+        this.options.onAfterScanPages(this.pages, this.subPages)
+        this.startPageWatcher()
+        this.pageWatcher.refresh(this.requireScanPlan())
+      }
+
+      this.options.onBeforeMergePageMetaData(this.pages, this.pagesGlobConfig)
+      await this.mergePageMetaData()
+      await this.mergeSubPageMetaData()
+      this.options.onAfterMergePageMetaData(this.pageMetaData, this.subPageMetaData)
+
+      this.options.onBeforeWriteFile(this.resolvedPagesJSONPath)
+
+      // 从 pages.json 合并回来的条目可能没有内部 `type` 标记（手写条目
+      // 从不带它），所以从扫描结果里解析首页路径，交给 pages.json 模块
+      // 做位置调整
+      const homePath = this.pageMetaData.find(meta => meta.type === 'home')?.path
+
+      // 整个"读 → 合并 → 写"都锁在 pages.json 模块里的同一把文件锁内，
+      // 两个终端同时跑（dev:mp-weixin + dev:mp-alipay）也不会把彼此的
+      // 条件编译输出写坏。tabBar 在这之前算好、存到 this.tabBar，
+      // 后面的类型声明用同一份结果
+      this.tabBar = await this.resolveTabBar()
+      this.generatedSnapshot = createPagesSnapshot({
+        pages: this.pageMetaData,
+        subPackages: this.subPageMetaData,
+        tabBar: this.tabBar,
+        globConfig: this.pagesGlobConfig,
+        homePath,
+      })
+      const result = await writePagesJson(this.resolvedPagesJSONPath, {
+        pages: this.pageMetaData,
+        subPackages: this.subPageMetaData,
+        tabBar: this.tabBar,
+        homePath,
+      }, {
+        platform: this.platform,
+        globConfig: this.pagesGlobConfig,
+        format: {
+          minify: this.options.minify,
+          indent: this.options.indent,
+          eol: this.options.eol,
+          insertFinalNewline: this.options.insertFinalNewline,
+        },
+      })
+      if (!result)
+        throw new Error(`[vite-plugin-uni-pages] Failed to acquire the pages.json file lock: ${this.resolvedPagesJSONPath}`)
+      committed = true
+
+      // 声明文件写的是另一个文件（uni-pages.d.ts），不需要和 pages.json
+      // 用同一把锁。保持原有行为：不管内容变没变，都在 pages.json 计算
+      // 之后运行
+      try {
+        await this.generateDeclaration()
+      }
+      catch (error) {
+        // pages.json 已提交，声明失败也不能丢失写入回调和页面更新通知
+        if (result.updated) {
+          this.options.onAfterWriteFile(this.resolvedPagesJSONPath, result.content)
+          this.onUpdate()
+        }
+        throw error
+      }
+
       if (result.updated) {
         this.options.onAfterWriteFile(this.resolvedPagesJSONPath, result.content)
-        this.onUpdate()
+      }
+
+      // 配置加载期间刚发现的依赖这时才进入监听集合，它在此之前发生的
+      // 修改可能已经被启动时的索引过滤掉了。补跑一轮，用最新内容再生成
+      // 一次；下一轮依赖集合没有扩大，不会再排下一次
+      if (this.configWatch.consumeExpanded() && !this.disposed)
+        this.queuePageUpdate()
+
+      return result.updated
+    }
+    catch (error) {
+      if (!committed) {
+        for (const page of changedIncrementalPages)
+          page.resetChangeBaseline()
       }
       throw error
     }
-
-    if (result.updated) {
-      this.options.onAfterWriteFile(this.resolvedPagesJSONPath, result.content)
-    }
-
-    // 配置加载期间刚发现的依赖这时才进入监听集合，它在此之前发生的
-    // 修改可能已经被启动时的索引过滤掉了。补跑一轮，用最新内容再生成
-    // 一次；下一轮依赖集合没有扩大，不会再排下一次
-    if (this.configWatch.consumeExpanded() && !this.disposed)
-      this.queuePageUpdate()
-
-    return result.updated
   }
 
   /** 最近一次生成的路由快照；未写入文件时由当前工作字段合成 */
@@ -717,35 +726,71 @@ export class PageContext {
    * @returns 合并后的 tabBar 配置对象，无 tabBar 时为 undefined
    */
   async resolveTabBar(): Promise<TabBar | undefined> {
-    const tabBarItems: (TabBarItem & { index: number })[] = []
+    const effectiveTabBarByPage = new Map<string, { item: (TabBarItem & { index: number }) | undefined, suffixed: boolean }>()
     for (const [_, page] of this.pages) {
-      const tabbar = await page.getTabBar()
-      if (tabbar) {
-        tabBarItems.push(tabbar)
-      }
+      await page.ensureLoaded()
+      if (page.skipped)
+        continue
+      const resolved = this.withUniPlatform
+        ? resolvePlatformSuffixPath(page.uri, this.platform)
+        : { path: page.uri, suffixed: false }
+      if (!resolved)
+        continue
+
+      const existing = effectiveTabBarByPage.get(resolved.path)
+      if (existing?.suffixed && !resolved.suffixed)
+        continue
+
+      const rawTabBar = await page.getTabBar()
+      const item = rawTabBar
+        ? {
+            ...rawTabBar,
+            pagePath: rawTabBar.pagePath === page.uri
+              ? resolved.path
+              : rawTabBar.pagePath,
+          }
+        : undefined
+      effectiveTabBarByPage.set(resolved.path, { item, suffixed: resolved.suffixed })
+    }
+
+    const tabBarItems: (TabBarItem & { index: number })[] = []
+    for (const { item } of effectiveTabBarByPage.values()) {
+      if (item)
+        tabBarItems.push(item)
     }
 
     if (tabBarItems.length === 0) {
-      return this.pagesGlobConfig?.tabBar
+      if (!this.pagesGlobConfig?.tabBar)
+        return undefined
+      return {
+        ...this.pagesGlobConfig.tabBar,
+        ...(this.pagesGlobConfig.tabBar.list
+          ? {
+              list: [...this.pagesGlobConfig.tabBar.list],
+            }
+          : {}),
+      }
     }
 
-    const tabBar = {
-      ...this.pagesGlobConfig?.tabBar,
-      list: this.pagesGlobConfig?.tabBar?.list || [],
-    }
-
-    const pagePaths = new Set(tabBar.list.map(item => item.pagePath))
+    const list: TabBarItem[] = [
+      ...(this.pagesGlobConfig?.tabBar?.list ?? []),
+    ]
+    const pagePaths = new Set(list.map(item => item.pagePath))
 
     tabBarItems.sort((a, b) => a.index - b.index)
 
     for (const item of tabBarItems) {
       if (!pagePaths.has(item.pagePath)) {
         const { index: _, ...tabbar } = item
-        tabBar.list.push(tabbar)
+        list.push(tabbar)
+        pagePaths.add(item.pagePath)
       }
     }
 
-    return tabBar
+    return {
+      ...this.pagesGlobConfig?.tabBar,
+      list,
+    }
   }
 
   /**
@@ -1020,8 +1065,13 @@ export class PageContext {
     await Promise.all(allPages.map(page => page.ensureLoaded()))
 
     const jobs = allPages.filter(page => !page.skipped).map(page => page.getPageMeta())
-    const generatedPageMetaData = await Promise.all(jobs)
-    const customPageMetaData = (overrides || []) as InternalPages
+    let generatedPageMetaData = await Promise.all(jobs)
+    if (packageType === 'main' && this.withUniPlatform)
+      generatedPageMetaData = resolvePlatformSuffixPages(generatedPageMetaData, this.platform)
+
+    let customPageMetaData = (overrides || []) as InternalPages
+    if (packageType === 'main' && this.withUniPlatform && customPageMetaData.length > 0)
+      customPageMetaData = resolvePlatformSuffixPages(customPageMetaData, this.platform)
 
     const result = customPageMetaData.length
       ? mergePageMetaDataArray(generatedPageMetaData.concat(customPageMetaData))
@@ -1073,9 +1123,7 @@ export class PageContext {
       }
     }
 
-    result.sort(page => (page.type === 'home'
-      ? -1
-      : 0))
+    result.sort((a, b) => Number(b.type === 'home') - Number(a.type === 'home'))
 
     return result
   }
@@ -1135,21 +1183,22 @@ export class PageContext {
           ...page,
           path: normalizePath(path.relative(root, page.path)),
         }))
+      const { root: _root, pages: _pages, ...extraFields } = globPackage ?? {}
       packagesByRoot.set(root, {
+        ...extraFields,
         root,
         pages: parsedPages,
-        // 为该分包保留用户配置中的 plugins 配置
-        ...(globPackage?.plugins && { plugins: globPackage.plugins }),
       })
     }
 
     // 用户在配置里写了分包、但这次扫描没有扫到对应目录时，原样带上
-    for (const { root, pages, plugins } of subPackages) {
+    for (const subPackage of subPackages) {
+      const { root, pages, ...extraFields } = subPackage
       if (root && !packagesByRoot.has(root)) {
         packagesByRoot.set(root, {
+          ...extraFields,
           root,
           pages: pages || [],
-          ...(plugins && { plugins }),
         })
       }
     }
@@ -1205,6 +1254,39 @@ function dedupeByPath<T extends { path: string }>(pageMetaData: T[]): T[] {
   ]
 }
 
+function resolvePlatformSuffixPath(pagePath: string, platform: string): { path: string, suffixed: boolean } | undefined {
+  const slash = pagePath.lastIndexOf('/')
+  const fileName = pagePath.slice(slash + 1)
+  const dot = fileName.indexOf('.')
+  if (dot === -1)
+    return { path: pagePath, suffixed: false }
+  if (!pagePath.includes(platform))
+    return undefined
+  return {
+    path: `${pagePath.slice(0, slash + 1)}${fileName.slice(0, dot)}`,
+    suffixed: true,
+  }
+}
+
+function resolvePlatformSuffixPages(pages: InternalPages, platform: string): InternalPages {
+  const byPath = new Map<string, { page: InternalPages[number], suffixed: boolean }>()
+  for (const page of pages) {
+    const resolved = resolvePlatformSuffixPath(page.path, platform)
+    if (!resolved)
+      continue
+    const existing = byPath.get(resolved.path)
+    if (existing?.suffixed && !resolved.suffixed)
+      continue
+    byPath.set(resolved.path, {
+      page: resolved.suffixed
+        ? { ...page, path: resolved.path }
+        : page,
+      suffixed: resolved.suffixed,
+    })
+  }
+  return Array.from(byPath.values(), entry => entry.page)
+}
+
 /**
  * 应用 vite-plugin-uni-platform 的页面文件名后缀规则（如 `index.h5.vue`
  * 对应页面 `index`）：丢弃其他平台的后缀页面，保留当前平台的并把文件名
@@ -1224,23 +1306,20 @@ function dedupeByPath<T extends { path: string }>(pageMetaData: T[]): T[] {
  * @returns 过滤并剥掉后缀的新数组，入参不被修改
  */
 export function filterPlatformSuffixPages(pages: InternalPages, platform: string): InternalPages {
-  return pages
-    .filter((page) => {
-      const fileName = page.path.slice(page.path.lastIndexOf('/') + 1)
-      return !fileName.includes('.') || page.path.includes(platform)
-    })
-    .map((page) => {
-      const slash = page.path.lastIndexOf('/')
-      const fileName = page.path.slice(slash + 1)
-      const dot = fileName.indexOf('.')
-      return dot === -1
-        ? page
-        : { ...page, path: `${page.path.slice(0, slash + 1)}${fileName.slice(0, dot)}` }
-    })
+  const filtered: InternalPages = []
+  for (const page of pages) {
+    const resolved = resolvePlatformSuffixPath(page.path, platform)
+    if (!resolved)
+      continue
+    filtered.push(resolved.suffixed
+      ? { ...page, path: resolved.path }
+      : page)
+  }
+  return filtered
 }
 
 /**
- * 按路径合并页面信息并赋 style
+ * 按路径合并页面信息并浅合并 style 字段
  * @param pageMetaData 页面信息数组
  * TODO: 支持 middleware 合并
  */
@@ -1249,21 +1328,38 @@ function mergePageMetaDataArray(pageMetaData: InternalPages): InternalPages {
   const result: InternalPages = []
   for (const path in pageMetaDataObj) {
     const group = pageMetaDataObj[path]
-    const mergedPage = { ...group[0] }
-    for (const page of group) {
-      // 条目自己没有 style 键时，把 style 累积进来；条目自带 style
-      // 时，下面的 Object.assign 会整体覆盖累积结果，这和旧版的原地
-      // 实现一致。有两处检查故意和旧实现不同：合并目标永远是全新
-      // 对象（旧代码会改动 Page 缓存共享的 style 对象，把脏键带到
-      // 下一次运行），判断看键是否存在（Object.hasOwn），不看值真不真；继承来的
-      // style 键不算条目自己的，Object.assign 也从不拷贝继承键。
-      // 实践中 style 值都是普通对象（JSON 解析 / 对象字面量）
-      if (!Object.hasOwn(page, 'style')) {
-        mergedPage.style = Object.assign({
-          ...(mergedPage.style ?? {}),
-        }, page.style ?? {})
-      }
+    const first = group[0]
+    const mergedPage = {
+      ...first,
+      ...(first.style && typeof first.style === 'object'
+        ? {
+            style: { ...first.style },
+          }
+        : {}),
+    }
+    for (let i = 1; i < group.length; i++) {
+      const page = group[i]
+      const prevStyle = mergedPage.style && typeof mergedPage.style === 'object'
+        ? mergedPage.style
+        : undefined
+      const nextStyle = page.style && typeof page.style === 'object'
+        ? page.style
+        : undefined
       Object.assign(mergedPage, page)
+      // 两边都给出 style 对象时按字段覆盖，保留前者未被覆盖的属性；
+      // 合并结果始终是全新对象，避免改动 Page 缓存或 pagesGlobConfig 共享对象
+      if (prevStyle && nextStyle) {
+        mergedPage.style = {
+          ...prevStyle,
+          ...nextStyle,
+        }
+      }
+      else if (prevStyle && !Object.hasOwn(page, 'style')) {
+        mergedPage.style = { ...prevStyle }
+      }
+      else if (nextStyle) {
+        mergedPage.style = { ...nextStyle }
+      }
     }
     result.push(mergedPage)
   }

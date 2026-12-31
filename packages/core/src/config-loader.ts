@@ -28,6 +28,17 @@ const candidateExtensions = [
   '.cjs',
   '.json',
 ]
+/** unconfig 默认尝试的配置文件后缀，用于启动时无配置文件场景的创建监听 */
+const defaultConfigSourceExtensions = [
+  'mts',
+  'cts',
+  'ts',
+  'mjs',
+  'cjs',
+  'js',
+  'json',
+  '',
+]
 /** TS 约定里 `./x.js` 指向的就是 `./x.ts`，恢复候选也得列上 */
 const typescriptAliases: Record<string, string[]> = {
   '.cjs': ['.cts'],
@@ -44,6 +55,38 @@ function stripBom(code: string): string {
   return code.charCodeAt(0) === 0xFEFF
     ? code.slice(1)
     : code
+}
+
+/** 按 configSource 声明推导可能出现的配置文件路径，供启动无配置文件时监听创建 */
+function candidatePathsForSources(sources: readonly LoadConfigSource<PagesConfig>[], root: string): string[] {
+  const candidates: string[] = []
+  for (const source of sources) {
+    const files = Array.isArray(source.files)
+      ? source.files
+      : [source.files]
+    const extensions = source.extensions === undefined
+      ? defaultConfigSourceExtensions
+      : source.extensions
+    for (const file of files) {
+      if (typeof file !== 'string' || !file)
+        continue
+      if (extensions.length === 0) {
+        candidates.push(normalizeConfigPath(file, root))
+        continue
+      }
+      for (const extension of extensions) {
+        const suffix = extension === ''
+          ? ''
+          : extension.startsWith('.')
+            ? extension
+            : `.${extension}`
+        candidates.push(normalizeConfigPath(`${file}${suffix}`, root))
+      }
+    }
+  }
+  return [
+    ...new Set(candidates),
+  ]
 }
 
 /**
@@ -269,19 +312,22 @@ export class PagesConfigLoader {
         if (!existsSync(source))
           dependencies.add(source)
       }
-      const sources = result.sources.map(normalize)
+      const loadedSources = result.sources.map(normalize)
       const dependencyPaths = [...dependencies]
-      this.lastSources = sources
+      const missingSourceCandidates = loadedSources.length === 0
+        ? candidatePathsForSources(sources, this.root)
+        : []
+      this.lastSources = loadedSources
       this.lastDependencies = dependencyPaths
       this.currentWatchInput = {
-        sources,
+        sources: loadedSources,
         dependencies: dependencyPaths,
-        recoveryCandidates: [],
+        recoveryCandidates: missingSourceCandidates,
         recoveryDirectories: [],
       }
       return {
         config: result.config,
-        sources,
+        sources: loadedSources,
         dependencies: dependencyPaths,
       }
     }

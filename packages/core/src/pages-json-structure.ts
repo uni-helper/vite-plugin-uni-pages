@@ -48,11 +48,14 @@ export function ensureHomePageFirst(pagesArray: InternalPages | undefined, homeP
   // 干净地执行，最后再把注释按新位置挂回去。
   const beforeTokens: Array<CommentToken[]> = []
   const afterTokens: Array<CommentToken[]> = []
+  const afterValueTokens: Array<CommentToken[]> = []
   for (let i = 0; i < length; i++) {
     beforeTokens.push(commentArray[Symbol.for(`before:${i}`) as CommentSymbol] || [])
     afterTokens.push(commentArray[Symbol.for(`after:${i}`) as CommentSymbol] || [])
+    afterValueTokens.push(commentArray[Symbol.for(`after-value:${i}`) as CommentSymbol] || [])
     Reflect.deleteProperty(commentArray, Symbol.for(`before:${i}`) as CommentSymbol)
     Reflect.deleteProperty(commentArray, Symbol.for(`after:${i}`) as CommentSymbol)
+    Reflect.deleteProperty(commentArray, Symbol.for(`after-value:${i}`) as CommentSymbol)
   }
 
   // before:0 里混着生成标记和第一个条目自己的注释（比如它的
@@ -84,6 +87,8 @@ export function ensureHomePageFirst(pagesArray: InternalPages | undefined, homeP
       commentArray[Symbol.for(`before:${i}`) as CommentSymbol] = before
     if (afterTokens[sourceIndex].length > 0)
       commentArray[Symbol.for(`after:${i}`) as CommentSymbol] = afterTokens[sourceIndex]
+    if (afterValueTokens[sourceIndex].length > 0)
+      commentArray[Symbol.for(`after-value:${i}`) as CommentSymbol] = afterValueTokens[sourceIndex]
   }
 }
 

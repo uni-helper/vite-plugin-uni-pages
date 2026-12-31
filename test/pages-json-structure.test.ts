@@ -40,6 +40,24 @@ describe('pages.json 结构操作', () => {
     expect(pages.map(page => page.path)).toEqual(['pages/home', 'pages/list'])
   })
 
+  it('首页重排时连同 after-value 注释一起跟随原条目移动', () => {
+    const pages = new CommentArrayValue<CommentObject>()
+    pages.push({ path: 'pages/list' } as unknown as CommentObject)
+    pages.push({ path: 'pages/home', type: 'home' } as unknown as CommentObject)
+    setComments(pages, 'after-value:0', [
+      lineComment(' list trailing comment'),
+    ])
+    setComments(pages, 'after-value:1', [
+      lineComment(' home trailing comment'),
+    ])
+
+    ensureHomePageFirst(pages as unknown as InternalPages, 'pages/home')
+
+    expect((pages as unknown as InternalPages).map(page => page.path)).toEqual(['pages/home', 'pages/list'])
+    expect(commentsAt(pages, 'after-value:0')?.[0]?.value).toBe(' home trailing comment')
+    expect(commentsAt(pages, 'after-value:1')?.[0]?.value).toBe(' list trailing comment')
+  })
+
   it('删除过期子包时连同条目前的 #ifdef 注释一起移除', () => {
     const subPackages = new CommentArrayValue<CommentObject>()
     subPackages.push({ root: 'keep', pages: [] } as any)

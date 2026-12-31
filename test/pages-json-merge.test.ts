@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { parse as cjParse } from 'comment-json'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mergePagesJson, PageContext, writePagesJson } from '../packages/core/src'
 
 /**
@@ -804,6 +804,141 @@ describe('writePagesJson change detection reads the disk, not a cache', () => {
       expect(result?.content).toBe(expected)
     }
     finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true })
+    }
+  })
+
+  it('preserves handwritten top-level fields and conditional comments only when preserveTopLevel is enabled', () => {
+    const existing = [
+      '{',
+      '  "globalStyle": { "navigationBarTitleText": "handwritten title" },',
+      '  "easycom": { "autoscan": true },',
+      '  // #ifdef MP-WEIXIN',
+      '  "workers": "workers",',
+      '  // #endif',
+      '  "pages": [',
+      '    { "path": "pages/index/index" }',
+      '  ]',
+      '}',
+    ].join('\n')
+
+    const preservedText = mergePagesJson(existing, {
+      pages: [
+        { path: 'pages/index/index', type: 'home' },
+      ],
+      subPackages: [],
+    }, { platform: 'h5', preserveTopLevel: true })
+    const preserved = parseJsonc(preservedText)
+
+    expect(preserved.globalStyle).toEqual({ navigationBarTitleText: 'handwritten title' })
+    expect(preserved.easycom).toEqual({ autoscan: true })
+    expect(preserved.workers).toBe('workers')
+    expect(preservedText).toContain('// #ifdef MP-WEIXIN')
+    expect(preservedText).toContain('// #endif')
+
+    const overridden = parseJsonc(mergePagesJson(existing, {
+      pages: [
+        { path: 'pages/index/index', type: 'home' },
+      ],
+      subPackages: [],
+    }, {
+      platform: 'h5',
+      globConfig: {
+        globalStyle: { navigationBarTitleText: 'from config' },
+      },
+    }))
+
+    expect(overridden.globalStyle).toEqual({ navigationBarTitleText: 'from config' })
+    expect(overridden.easycom).toBeUndefined()
+    expect(overridden.workers).toBeUndefined()
+  })
+
+  it('forwards and cleans extra subPackage fields such as independent and name', () => {
+    const first = mergePagesJson('{\n  "pages": []\n}', {
+      pages: [
+        { path: 'pages/index', type: 'home' },
+      ],
+      subPackages: [
+        {
+          root: 'pages-sub',
+          name: 'sub',
+          independent: true,
+          plugins: {
+            demo: { version: '1.0.0', provider: 'wx123' },
+          },
+          pages: [
+            { path: 'detail', type: 'page' },
+          ],
+        },
+      ],
+    }, { platform: 'mp-weixin' })
+    const parsedFirst = parseJsonc(first)
+    expect(parsedFirst.subPackages[0]).toMatchObject({
+      root: 'pages-sub',
+      name: 'sub',
+      independent: true,
+      plugins: {
+        demo: { version: '1.0.0', provider: 'wx123' },
+      },
+    })
+
+    const second = mergePagesJson(first, {
+      pages: [
+        { path: 'pages/index', type: 'home' },
+      ],
+      subPackages: [
+        {
+          root: 'pages-sub',
+          pages: [
+            { path: 'detail', type: 'page' },
+          ],
+        },
+      ],
+    }, { platform: 'mp-weixin' })
+    const parsedSecond = parseJsonc(second)
+    expect(parsedSecond.subPackages[0].name).toBeUndefined()
+    expect(parsedSecond.subPackages[0].independent).toBeUndefined()
+    expect(parsedSecond.subPackages[0].plugins).toBeUndefined()
+  })
+
+  it('drops removed and platform-excluded top-level keys across separate PageContext restarts', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'uni-pages-toplevel-restart-'))
+    try {
+      const srcDir = path.join(tmpDir, 'src')
+      fs.mkdirSync(path.join(srcDir, 'pages'), { recursive: true })
+      fs.writeFileSync(path.join(srcDir, 'pages/index.vue'), '<template><view /></template>')
+      fs.writeFileSync(
+        path.join(tmpDir, 'pages.config.ts'),
+        `export default {
+          easycom: { autoscan: true },
+          ...(process.env.UNI_PLATFORM === 'mp-weixin' ? { workers: 'workers' } : {}),
+        }`,
+      )
+
+      vi.stubEnv('UNI_PLATFORM', 'mp-weixin')
+      const wxCtx = new PageContext({ dir: 'src/pages', outDir: 'src', dts: false }, tmpDir, 'mp-weixin')
+      await wxCtx.updatePagesJSON()
+      const wxJson = parseJsonc(fs.readFileSync(path.join(srcDir, 'pages.json'), 'utf-8'))
+      expect(wxJson.easycom).toEqual({ autoscan: true })
+      expect(wxJson.workers).toBe('workers')
+
+      // Simulate restart with a different platform that omits workers
+      vi.stubEnv('UNI_PLATFORM', 'h5')
+      const h5Ctx = new PageContext({ dir: 'src/pages', outDir: 'src', dts: false }, tmpDir, 'h5')
+      await h5Ctx.updatePagesJSON()
+      const h5Json = parseJsonc(fs.readFileSync(path.join(srcDir, 'pages.json'), 'utf-8'))
+      expect(h5Json.easycom).toEqual({ autoscan: true })
+      expect(h5Json.workers).toBeUndefined()
+
+      // Simulate restart after deleting easycom from pages.config.ts
+      fs.writeFileSync(path.join(tmpDir, 'pages.config.ts'), 'export default {}')
+      const nextCtx = new PageContext({ dir: 'src/pages', outDir: 'src', dts: false }, tmpDir, 'h5')
+      await nextCtx.updatePagesJSON()
+      const nextJson = parseJsonc(fs.readFileSync(path.join(srcDir, 'pages.json'), 'utf-8'))
+      expect(nextJson.easycom).toBeUndefined()
+    }
+    finally {
+      vi.unstubAllEnvs()
       fs.rmSync(tmpDir, { recursive: true, force: true })
     }
   })

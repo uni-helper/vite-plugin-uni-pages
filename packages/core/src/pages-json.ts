@@ -1,4 +1,4 @@
-import type { Pages, PagesConfig, SubPackage, SubPackages, TabBar } from '@uni-helper/uni-pages-types'
+import type { Pages, PagesConfig, SubPackage, SubPackages, TabBar, TabBarItem } from '@uni-helper/uni-pages-types'
 import type { CommentObject, CommentSymbol } from 'comment-json'
 import type { InternalPages } from './types'
 import fs from 'node:fs'
@@ -71,14 +71,16 @@ export interface PagesJsonFormatOptions {
 export interface WritePagesJsonOptions {
   /** 当前平台标识，如 'mp-weixin' 或 'h5' */
   platform: string
-  /** 来自 pages.config.ts 的用户配置；pages/subPackages/tabBar 之外的字段原样写进输出 */
+  /** 来自 pages.config.ts 的用户配置；pages/subPackages/tabBar 之外的字段覆盖已有顶层字段 */
   globConfig?: PagesConfig
+  /** 是否保留已有 pages.json 中除 pages/subPackages/tabBar 外的顶层字段；默认 false */
+  preserveTopLevel?: boolean
   /** 序列化格式 */
   format?: PagesJsonFormatOptions
 }
 
 /** 纯合并步骤的选项：{@link WritePagesJsonOptions} 中与文件无关的部分 */
-export type MergePagesJsonOptions = Pick<WritePagesJsonOptions, 'platform' | 'globConfig' | 'format'>
+export type MergePagesJsonOptions = Pick<WritePagesJsonOptions, 'platform' | 'globConfig' | 'preserveTopLevel' | 'format'>
 
 /**
  * tabBar 主体以文本方式渲染时，先在对象里放这个占位符序列化，最后
@@ -189,7 +191,40 @@ function mergeIntoPagesJson(existingContent: string, data: PagesJsonData, option
       throw new Error(`[vite-plugin-uni-pages] The "${field}" in the existing pages.json must be an array, please fix its syntax first`)
   }
 
-  const { pages: _pages, subPackages: _subPackages, tabBar: _tabBar, ...pageJson } = options.globConfig || {}
+  // 仅在调用方显式要求时保留手写 pages.json 的顶层字段及
+  // 其 comment-json 注释（包括 // #ifdef / // #endif）；默认以
+  // globConfig 为唯一来源，避免配置文件删除或按平台条件排除的
+  // 顶层字段被旧文件带回
+  const preserveTopLevel = options.preserveTopLevel ?? false
+  const { pages: _pages, subPackages: _subPackages, tabBar: _tabBar, ...globTopLevel } = options.globConfig || {}
+  const pageJson: PagesConfig = {}
+  if (preserveTopLevel) {
+    for (const [key, value] of Object.entries(oldConfig)) {
+      if (key === 'pages' || key === 'subPackages' || key === 'tabBar')
+        continue
+      pageJson[key] = value
+    }
+  }
+  Object.assign(pageJson, globTopLevel)
+  if (preserveTopLevel) {
+    const oldSymbols = oldConfig as unknown as Record<symbol, unknown>
+    const nextSymbols = pageJson as Record<symbol, unknown>
+    for (const sym of Object.getOwnPropertySymbols(oldConfig)) {
+      const desc = sym.description
+      if (!desc)
+        continue
+      const colonIndex = desc.indexOf(':')
+      if (desc === 'before-all' || desc === 'after-all') {
+        nextSymbols[sym] = oldSymbols[sym]
+        continue
+      }
+      if (colonIndex === -1)
+        continue
+      const targetKey = desc.slice(colonIndex + 1)
+      if (Object.hasOwn(pageJson, targetKey) || targetKey === 'pages' || targetKey === 'subPackages' || targetKey === 'tabBar')
+        nextSymbols[sym] = oldSymbols[sym]
+    }
+  }
 
   const currentPlatform = options.platform.toUpperCase()
 
@@ -203,7 +238,7 @@ function mergeIntoPagesJson(existingContent: string, data: PagesJsonData, option
   ensureHomePageFirst(pageJson.pages as unknown as InternalPages | undefined, data.homePath)
 
   // subPackages
-  pageJson.subPackages = oldSubPackages || new CommentArray<CommentObject>()
+  pageJson.subPackages = (oldSubPackages || new CommentArray<CommentObject>()) as unknown as SubPackages
   const newSubPackages = new Map<string, SubPackage>()
   for (const item of data.subPackages) {
     newSubPackages.set(item.root, item)
@@ -214,17 +249,23 @@ function mergeIntoPagesJson(existingContent: string, data: PagesJsonData, option
   for (const existing of subPackagesArray as unknown as SubPackage[]) {
     const sub = newSubPackages.get(existing.root)
     if (sub) {
-      // plugins 来自用户配置，跟着配置走：配置里有就写入，配置里删了
-      // 就清掉。是不是插件生成的要在覆盖 pages 前判断，合并结果一
-      // 律带新的生成标记，看合并后的数组永远为真。手写分包（没有
-      // 标记）的 plugins 不碰
+      // 除 root 与 pages 外，分包上的附加字段（plugins、independent、name 等）
+      // 均随用户配置同步：配置里有就写入，带生成标记的分包在配置删除后清掉；
+      // 手写分包（没有生成标记）保留原有的未声明字段。是不是插件生成的要
+      // 在覆盖 pages 前判断，合并结果一律带新的生成标记
       const wasGenerated = hasGenerationMarker(existing.pages as unknown as CommentArray<CommentObject> | undefined)
       existing.pages = mergePlatformItems(existing.pages as unknown as CommentArray<CommentObject>, currentPlatform, sub.pages, 'path').items as unknown as Pages
-      if (sub.plugins) {
-        existing.plugins = sub.plugins
+      const { root: _subRoot, pages: _subPages, ...nextExtras } = sub
+      const extraKeys = new Set(Object.keys(nextExtras).filter(key => nextExtras[key] !== undefined))
+      if (wasGenerated) {
+        for (const key of Object.keys(existing)) {
+          if (key !== 'root' && key !== 'pages' && !extraKeys.has(key))
+            Reflect.deleteProperty(existing, key)
+        }
       }
-      else if (wasGenerated) {
-        Reflect.deleteProperty(existing, 'plugins')
+      for (const [key, value] of Object.entries(nextExtras)) {
+        if (value !== undefined)
+          existing[key] = value
       }
       newSubPackages.delete(existing.root)
     }
@@ -243,13 +284,14 @@ function mergeIntoPagesJson(existingContent: string, data: PagesJsonData, option
   removeStaleSubPackages(subPackagesArray, staleRoots)
   // 追加 pages.json 中尚不存在的分包
   for (const [_, newSub] of newSubPackages) {
+    const { root: newRoot, pages: newPages, ...extraFields } = newSub
     const subPackage: SubPackage = {
-      root: newSub.root,
-      pages: mergePlatformItems(undefined, currentPlatform, newSub.pages, 'path').items as unknown as Pages,
+      root: newRoot,
+      pages: mergePlatformItems(undefined, currentPlatform, newPages, 'path').items as unknown as Pages,
     }
-    // 配置了 plugins 属性时一并带上
-    if (newSub.plugins) {
-      subPackage.plugins = newSub.plugins
+    for (const [key, value] of Object.entries(extraFields)) {
+      if (value !== undefined)
+        subPackage[key] = value
     }
     (pageJson.subPackages as unknown as SubPackage[]).push(subPackage)
   }
@@ -294,7 +336,7 @@ function mergeIntoPagesJson(existingContent: string, data: PagesJsonData, option
       const { list: _oldList, ...oldTabBarOthers } = oldTabBarObj || {}
       pageJson.tabBar = {
         ...(contributesProps ? tabBarOthers : oldTabBarOthers),
-        list: tabBarMerge.items,
+        list: tabBarMerge.items as unknown as TabBarItem[],
       }
     }
     // tabBar 只对拥有至少一个 list 条目的平台可见。uni-app 的条件

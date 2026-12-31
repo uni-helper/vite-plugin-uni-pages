@@ -64,9 +64,9 @@ function findUnprovidedMetaMembers(code: string, filename: string): ConfigMetaWa
         return
       if (node.object.meta.name !== 'import' || node.object.property.name !== 'meta')
         return
-      const member = node.property.type === 'Identifier'
+      const member = !node.computed && node.property.type === 'Identifier'
         ? node.property.name
-        : node.property.type === 'StringLiteral'
+        : node.computed && node.property.type === 'StringLiteral'
           ? node.property.value
           : undefined
       if (member === undefined || providedMetaMembers.has(member))

@@ -41,11 +41,13 @@ describe('declaration excludes tab pages from _LocationUrl', () => {
     expect(switchTabBlock).toContain('"/pages/index/index"')
     expect(switchTabBlock).toContain('"/pages/list/list"')
 
-    // 没有 tabBar 时不过滤任何页面
+    // 没有 tabBar 时不过滤任何页面，且 ReLaunchOptions 不混入空 SwitchTabOptions 接口
     const noTabBar = getDeclaration(baseInput)
     const noTabBarLocation = noTabBar.slice(noTabBar.indexOf('type _LocationUrl'), noTabBar.indexOf('interface NavigateToOptions'))
     expect(noTabBarLocation).toContain('"/pages/index/index"')
     expect(noTabBarLocation).toContain('"/pages/list/list"')
+    expect(noTabBar).toContain('type ReLaunchOptions = NavigateToOptions;')
+    expect(noTabBar).not.toContain('type ReLaunchOptions = NavigateToOptions | SwitchTabOptions;')
   })
 
   it('also honors tabBar pages declared through definePage (input.tabBar)', () => {

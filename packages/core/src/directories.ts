@@ -164,7 +164,18 @@ export function discoverSubPackageDirectories(patterns: (string | SubPackageConf
       const resolvedRoot = typeof customRoot === 'function'
         ? customRoot(relative)
         : customRoot
-      if (typeof customRoot === 'function' && (typeof resolvedRoot !== 'string' || !resolvedRoot || resolvedRoot === '.' || path.posix.isAbsolute(resolvedRoot) || path.win32.isAbsolute(resolvedRoot) || resolvedRoot.replace(/\\/g, '/').split('/').includes('..'))) {
+      if (typeof customRoot === 'function' && (
+        typeof resolvedRoot !== 'string'
+        || !resolvedRoot
+        || resolvedRoot !== resolvedRoot.trim()
+        || resolvedRoot === '.'
+        || path.posix.isAbsolute(resolvedRoot)
+        || path.win32.isAbsolute(resolvedRoot)
+        || resolvedRoot.endsWith('/')
+        || resolvedRoot.endsWith('\\')
+        || path.posix.normalize(resolvedRoot.replace(/\\/g, '/')) === '.'
+        || resolvedRoot.replace(/\\/g, '/').split('/').includes('..')
+      )) {
         throw new Error(`[vite-plugin-uni-pages] Invalid subpackage root returned for "${relative}": expected a non-empty relative path without "..".`)
       }
       const defaultRoot = normalizePath(path.relative(path.resolve(root, outDir), absolute))

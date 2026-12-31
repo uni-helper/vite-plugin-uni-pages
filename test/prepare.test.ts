@@ -119,6 +119,22 @@ describe('pages.prepare()', () => {
     expect(fs.existsSync(path.join(cwd, 'src'))).toBe(false)
   })
 
+  it('未设置 VITE_ROOT_DIR 且 cwd/src 已存在时，不向 cwd/src 写入占位 pages.json', async () => {
+    const root = fixture()
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'uni-pages-existing-cwd-src-'))
+    roots.push(cwd)
+    fs.mkdirSync(path.join(cwd, 'src'), { recursive: true })
+    vi.stubEnv('VITE_ROOT_DIR', undefined)
+    vi.spyOn(process, 'cwd').mockReturnValue(cwd)
+
+    const pages = UniPages({ dts: false })
+    expect(fs.existsSync(path.join(cwd, 'src/pages.json'))).toBe(false)
+
+    await expect(pages.prepare({ root, platformSuffix: false })).resolves.toBe(pages)
+    expect(readPages(root).pages.map(page => page.path)).toEqual(['pages/index'])
+    expect(fs.existsSync(path.join(cwd, 'src/pages.json'))).toBe(false)
+  })
+
   it('相同参数的并发和重复调用共享一次初始化，并接受等价根目录', async () => {
     const root = fixture()
     const onBeforeLoadUserConfig = vi.fn()

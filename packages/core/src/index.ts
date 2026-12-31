@@ -14,7 +14,7 @@ import {
 } from './constant'
 import { PageContext } from './context'
 import { checkPagesJsonFileSync, resolvePagesJsonPath } from './files'
-import { findDefinePageMacro } from './macro'
+import { findDefinePageMacros } from './macro'
 import { defaultOutDir } from './uni-app-x'
 
 export * from './condition'
@@ -64,17 +64,17 @@ export function VitePluginUniPages(userOptions: UserOptions = {}): UniPagesPlugi
   let initialization: Initialization | undefined
   let preparedParams: InitializationParams | undefined
 
-  // 保留普通用法的同步占位；推导目录不存在时跳过占位，不在可能错误的
-  // 根目录创建目录。这里的 root 只能从 VITE_ROOT_DIR 或 cwd 猜，真正的
-  // root 要等 prepare({ root }) 或 Vite 的 configResolved 才知道，占位
-  // 留给那时用真实 root 跑的完整生成；root 真的不存在时，生成会以
-  // ENOENT 失败并指明路径
-  const resolvedPagesJSONPath = resolvePagesJsonPath(
-    process.env.VITE_ROOT_DIR || process.cwd(),
-    userOptions.outDir ?? defaultOutDir(),
-  )
-  if (existsSync(path.dirname(resolvedPagesJSONPath)))
-    checkPagesJsonFileSync(resolvedPagesJSONPath)
+  // 仅在显式提供 VITE_ROOT_DIR 时同步占位；未设置时无法判断真实 root
+  // （例如在 Monorepo 根目录构建子应用），占位推迟到 prepare({ root }) 或
+  // configResolved 拿到真实 root 后执行，避免往 cwd/outDir 写入多余占位文件
+  if (process.env.VITE_ROOT_DIR) {
+    const resolvedPagesJSONPath = resolvePagesJsonPath(
+      process.env.VITE_ROOT_DIR,
+      userOptions.outDir ?? defaultOutDir(),
+    )
+    if (existsSync(path.dirname(resolvedPagesJSONPath)))
+      checkPagesJsonFileSync(resolvedPagesJSONPath)
+  }
 
   const plugin: UniPagesPlugin = {
     name: 'vite-plugin-uni-pages',
@@ -170,8 +170,8 @@ export function VitePluginUniPages(userOptions: UserOptions = {}): UniPagesPlugi
 
       // 每个 script 块单独解析（在宏模块里）：一个块有语法错误
       // （比如 @babel/parser 8 删掉的旧 `assert { ... }` 写法），
-      // 另一个块的宏照样能找到、照样删
-      const macro = findDefinePageMacro(code, id, {
+      // 另一个块的宏照样能找到、照样删；同时移除全部顶层 definePage 调用
+      const macros = findDefinePageMacros(code, id, {
         onParseError: (block, error) => {
           this.warn(`[vite-plugin-uni-pages] Failed to parse ${block} in ${id}, its definePage macro may stay in the output: ${error instanceof Error
             ? error?.message
@@ -179,11 +179,16 @@ export function VitePluginUniPages(userOptions: UserOptions = {}): UniPagesPlugi
         },
       })
 
-      if (!macro)
+      if (macros.length === 0)
         return null
 
+      if (macros.length > 1) {
+        this.warn(`[vite-plugin-uni-pages] Found ${macros.length} top-level definePage calls in ${id}; only the first call is evaluated and all calls are removed.`)
+      }
+
       const s = new MagicString(code)
-      s.remove(macro.start!, macro.end!)
+      for (const macro of macros)
+        s.overwrite(macro.start!, macro.end!, ';')
 
       if (s.hasChanged()) {
         return {

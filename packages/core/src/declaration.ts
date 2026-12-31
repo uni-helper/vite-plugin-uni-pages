@@ -1,10 +1,11 @@
 import type { PagesConfig, SubPackages, TabBar } from '@uni-helper/uni-pages-types'
 import type { InternalPages } from './types'
-import { existsSync } from 'node:fs'
 import { mkdir, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { normalizePath } from 'vite'
 import writeFileAtomic from 'write-file-atomic'
+import { isMissingFsError } from './files'
+import { retryOnEperm } from './pages-json'
 
 /** 声明生成需要的路由数据，从合并结果直接取 */
 export interface DeclarationInput {
@@ -73,7 +74,9 @@ interface SwitchTabOptions {
     : ''}
 }
 
-type ReLaunchOptions = NavigateToOptions | SwitchTabOptions;
+type ReLaunchOptions = ${tabBarPagePaths.length
+  ? 'NavigateToOptions | SwitchTabOptions'
+  : 'NavigateToOptions'};
 
 declare interface Uni {
   navigateTo(options: UniNamespace.NavigateToOptions & NavigateToOptions): void;
@@ -96,9 +99,9 @@ declare module "virtual:uni-pages" {
  */
 async function writeFile(filePath: string, content: string): Promise<void> {
   await mkdir(dirname(filePath), { recursive: true })
-  // pages.json 用锁加原子写，声明文件也可能被两个平台的 dev server 同时
-  // 重写；临时文件 + rename 至少保证读的一方（tsc、编辑器）看不到半截文件
-  return await writeFileAtomic(filePath, content)
+  // 声明文件也可能被两个平台的 dev server 同时重写；临时文件 + rename
+  // 保证读的一方看不到半截文件，Windows 上 rename 被占用时重试 EPERM
+  await retryOnEperm(() => writeFileAtomic(filePath, content))
 }
 
 /**
@@ -109,13 +112,13 @@ async function writeFile(filePath: string, content: string): Promise<void> {
  * @param filepath - 声明文件输出路径
  */
 export async function writeDeclaration(input: DeclarationInput, filepath: string): Promise<void> {
-  const originalContent = existsSync(filepath)
-    ? await readFile(filepath, 'utf-8')
-    : ''
+  const originalContent = await readFile(filepath, 'utf-8').catch((error: unknown) => {
+    if (isMissingFsError(error))
+      return ''
+    throw error
+  })
 
   const code = getDeclaration(input)
-  if (!code)
-    return
 
   if (code !== originalContent)
     await writeFile(filepath, code)

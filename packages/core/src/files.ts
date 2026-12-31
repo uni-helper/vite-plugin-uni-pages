@@ -53,12 +53,12 @@ export function getPageFiles(directory: string, options: ResolvedOptions): strin
  * 检查文件是否为目标页面文件
  * 判断文件扩展名是否在支持的页面文件类型列表中
  *
- * @param path - 文件路径
+ * @param filepath - 文件路径
  * @returns 是否为目标文件
  */
-export function isTargetFile(path: string): boolean {
-  const ext = path.split('.').pop()
-  return FILE_EXTENSIONS.includes(ext!)
+export function isTargetFile(filepath: string): boolean {
+  const ext = path.extname(filepath).slice(1)
+  return FILE_EXTENSIONS.includes(ext)
 }
 
 /**

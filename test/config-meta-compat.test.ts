@@ -1,5 +1,5 @@
 import { pathToFileURL } from 'node:url'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { PagesConfigLoader } from '../packages/core/src/config-loader'
 import { createFixture } from './helpers/fixture'
 
@@ -24,9 +24,11 @@ it('入口和辅助模块的 import.meta 解构、别名与计算式访问保留
   fixture.write('nested/helper.ts', `${code}; export default info`)
   fixture.write('pages.config.ts', `import nested from './nested/helper.ts'; ${code}; export default { entry: info, nested }`)
 
-  const { config } = await new PagesConfigLoader(fixture.root).load([
+  const warn = vi.fn()
+  const { config } = await new PagesConfigLoader(fixture.root, warn).load([
     { files: 'pages.config.ts', extensions: [] },
   ])
+  expect(warn).not.toHaveBeenCalled()
   const expected = (name: string, directory: string, file: string) => {
     const url = pathToFileURL(fixture.path(file)).href
     const resolved = pathToFileURL(fixture.path(`${directory}target.json`)).href
@@ -68,15 +70,17 @@ it('各模块保留独立的 import.meta 对象并通过所有访问方式共享
       sharedEnv: env === nestedEnv && env === directEnv && env === member('env') && env === meta.env && env === import.meta.env,
       values: { mode: env.MODE, title: env.VITE_TITLE, keys: Object.keys(env).sort() },
       main: [meta.main, nestedMeta.main],
-      unavailable: { direct: import.meta.glob, alias: meta.hot, computed: member('missing'), inherited: meta.toString },
+      unavailable: { direct: import.meta.glob, computedLiteral: import.meta['hot'], alias: meta.hot, computed: member('missing'), inherited: meta.toString },
     }
   `)
-  const loader = new PagesConfigLoader(fixture.root)
+  const warn = vi.fn()
+  const loader = new PagesConfigLoader(fixture.root, warn)
   loader.setEnv({ MODE: 'staging', VITE_TITLE: 'shared' })
 
   const { config } = await loader.load([
     { files: 'pages.config.ts', extensions: [] },
   ])
+  expect(warn).toHaveBeenCalledTimes(2)
   expect(config).toEqual({
     separateMeta: true,
     sameMeta: true,
@@ -89,6 +93,7 @@ it('各模块保留独立的 import.meta 对象并通过所有访问方式共享
     main: [false, false],
     unavailable: {
       direct: undefined,
+      computedLiteral: undefined,
       alias: undefined,
       computed: undefined,
       inherited: undefined,

@@ -43,8 +43,8 @@ export class Page {
   private loaded = false
   /** 当前缓存是否已尝试读取；失败后等下次失效再重试 */
   private readAttempted = false
-  /** 上一次成功读取的配置，用于变更检测 */
-  private raw = ''
+  /** 上一次成功读取的配置，用于变更检测；写入回滚后置为 undefined 以强制下次判定为已变化 */
+  private raw: string | undefined = ''
 
   constructor(
     private readonly environment: PageEnvironment,
@@ -113,6 +113,13 @@ export class Page {
     this.readAttempted = false
   }
 
+  /** 写入未提交时重置变更比较基准，确保下次保存仍判定为已变化 */
+  resetChangeBaseline(): void {
+    this.raw = undefined
+    this.loaded = false
+    this.readAttempted = false
+  }
+
   /** 检查页面是否发生变化 */
   hasChanged(): boolean {
     return this.changed
@@ -140,6 +147,8 @@ export class Page {
       // 而转换阶段照样会把宏从产物里删掉，必须在正常输出里留下信号
       const logger = this.environment.getLogger?.()
       logger?.warn(err?.message ?? String(err), { timestamp: true })
+      if (this.snapshot)
+        this.snapshot = { ...this.snapshot, changed: false }
       return
     }
 
