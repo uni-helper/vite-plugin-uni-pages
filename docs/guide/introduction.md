@@ -2,7 +2,7 @@
 
 `@uni-helper/vite-plugin-uni-pages` 用 TypeScript 和约定式路由生成 `uni-app` 的 `pages.json`。
 
-uni-app 的页面需要手工维护在 `pages.json` 里。页面一多，路由、样式和分包配置容易和目录结构脱节。这个插件把页面目录作为唯一来源：
+uni-app 要求在 `pages.json` 中手动维护页面列表。页面数量增加后，路由、样式和分包配置容易与目录结构不一致。该插件以页面目录作为唯一来源：
 
 - 扫描 `src/pages` 等目录，把 `.vue`、`.nvue`、`.uvue` 文件转换成 `pages` 条目
 - 支持 uni-app-x 蒸汽模式的 `.uvue` 页面和 TypeScript
@@ -14,7 +14,7 @@ uni-app 的页面需要手工维护在 `pages.json` 里。页面一多，路由�
 
 ## 和 uni-app 的关系
 
-插件的输出仍然是普通的 `pages.json`，uni-app 官方插件按原有方式读取它。插件只负责在构建和开发阶段把文件生成好，不改变 uni-app 的页面运行机制。
+插件仍输出标准的 `pages.json`，uni-app 官方插件按原有方式读取该文件。插件仅在构建与开发阶段生成文件，不改变 uni-app 的页面运行机制。
 
 插件必须在 `Uni()` 之前注册：
 

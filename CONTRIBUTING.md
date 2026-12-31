@@ -5,7 +5,7 @@
 ## 前置条件
 
 - [Node.js](https://nodejs.org/) 26（见仓库根目录 `.node-version`）
-- [pnpm](https://pnpm.io/) 12.14.0（由 `package.json` 的 `packageManager` 字段锁定，建议配合 Corepack 使用）
+- [pnpm](https://pnpm.io/) 12.31.0（由 `package.json` 的 `packageManager` 字段锁定，建议配合 Corepack 使用）
 
 ## 常用命令
 
@@ -115,7 +115,7 @@ test/
 
 ### 测试夹具
 
-新用例统一从 `test/helpers/fixture.ts` 的 `createFixture()` 进入，不再自己建临时目录、拼 watcher 或轮询上下文私有字段。夹具默认在每个用例结束后释放上下文、关闭 Vite server、恢复 mock 并删除目录；在 `beforeAll` 里创建时传 `{ scope: 'file' }`，等整个文件结束再清理。
+新用例统一从 `test/helpers/fixture.ts` 的 `createFixture()` 创建，不再手动创建临时目录、拼接 watcher 或轮询上下文私有字段。夹具默认在每个用例结束后释放上下文、关闭 Vite server、恢复 mock 并删除目录；在 `beforeAll` 中创建时传 `{ scope: 'file' }`，在文件结束时清理。
 
 ```ts
 import { createFixture } from './helpers/fixture'

@@ -30,15 +30,15 @@ export const globalStyle = {
 - 静态 `import`、`export ... from`
 - 字面量的 `import()` 和 `require()`
 - workspace 包中真实路径位于 `node_modules` 之外的源码，包括 Vite root 之外的文件
-- 已安装包的 TypeScript、JSON 入口及其相对依赖，它们可以正常加载，但位于 `node_modules` 内的文件不参与自动监听
+- 已安装包的 TypeScript、JSON 入口及其相对依赖；这些文件可以正常加载，但位于 `node_modules` 内的文件不参与自动监听
 
 新增导入后会更新监听集合。导入目录时，该目录的 `package.json` 也会参与监听，修改 `main` 或 `exports` 后按新入口重新加载。移除导入后，该文件不再触发配置生成。纯类型导入不参与运行时依赖监听。
 
-如果新增的依赖在加载期间被修改，生成结束时会再跑一轮，用最新内容重新生成。这一轮不会重复排队。
+如果新增依赖在加载期间被修改，生成结束时插件会再次执行一次生成，使用最新内容。此次补充生成不会重复排队。
 
 以下内容不在自动监听范围内：
 
-- `node_modules` 内的普通 JavaScript 包，它们按 `import` 和 `require` 的条件导出解析
+- `node_modules` 内的普通 JavaScript 包；这些包按 `import` 和 `require` 的条件导出解析
 - 通过变量加载、没有被打包器展开的动态目标
 - `fs.readFile()` 等自行读取的文件
 - 应用的 `resolve.alias`
@@ -83,7 +83,7 @@ export const globalStyle = { navigationBarTitleText: title }
 
 同一张表也写在 [packages/core/README.md](https://github.com/uni-helper/vite-plugin-uni-pages/blob/main/packages/core/README.md)，两处一起维护。
 
-`title.mjs` 属于最后一种情况。只修改它不会触发配置更新，重新加载入口也可能继续读到缓存值。需要热更新时，改成静态导入。
+`title.mjs` 属于最后一种情况。只修改 `title.mjs` 不会触发配置更新，重新加载入口也可能继续读取 Node 缓存值。如需热更新，改为静态导入。
 
 对配置入口和打包进配置的脚本模块，以下值都指向各自的源文件：
 
@@ -101,11 +101,11 @@ export const globalStyle = { navigationBarTitleText: title }
 
 Vite `define` 中的 `import.meta.env.*` 条目会覆盖上述同名值，也可以增加新键。字符串按 esbuild 的替换表达式处理，其他值按 JSON 编码。例如，字符串值应写成 `define: { 'import.meta.env.VITE_TITLE': JSON.stringify('首页') }`；`'globalThis.APP_VERSION'` 则表示读取全局属性。表达式在字段首次读取时由 Node 求值，成功结果在本轮加载中共享并缓存。未读取的浏览器专用定义不会因缺少浏览器全局而影响配置加载；读取时仍要求相关全局在 Node 中可用，插件不会提供 `window` 等浏览器对象。其他 `define` 条目不应用于配置图。
 
-`prepare()` 在 Vite 解析配置之前运行，还拿不到 `config.env` 和 `define`，使用进程环境中的 `VITE_` 变量兜底，并提供 `BASE_URL: '/'`、由 `NODE_ENV` 推导的 `MODE` / `DEV` / `PROD` 和 `SSR: false`。这一轮准备完成前始终使用同一份兜底值。准备成功后，Vite 接管上下文并使用正式环境重新生成；准备失败则保留原错误，不再继续这轮接管生成。
+`prepare()` 在 Vite 解析配置之前运行，此时无法获取 `config.env` 和 `define`。插件使用进程环境中的 `VITE_` 变量作为默认值，并提供 `BASE_URL: '/'`、由 `NODE_ENV` 推导的 `MODE` / `DEV` / `PROD` 和 `SSR: false`。本轮准备完成前始终使用同一份默认环境值。准备成功后，Vite 接管上下文并使用正式环境重新生成；准备失败则保留原始错误，不再继续本轮接管生成。
 
-Vite 接管时的重新生成不会刷新下游插件已经缓存的配置。需要在 `prepare()` 后立即读取环境相关配置时，应先用 `loadEnv()` 加载，再将必需变量写入 `process.env`；仅调用 `loadEnv()` 不会设置进程环境。自定义前缀不参与准备阶段的 `import.meta.env` 兜底，需要提前使用时可在配置中显式读取对应的 `process.env` 值。详见 [prepare()](../api/prepare.md)。
+Vite 接管时的重新生成不会刷新下游插件已缓存的配置。如需在 `prepare()` 后立即读取环境相关配置，先调用 `loadEnv()` 加载环境变量，再将必需变量写入 `process.env`；仅调用 `loadEnv()` 不会修改进程环境。自定义前缀不参与准备阶段的默认 `import.meta.env`，需提前使用时可在配置中直接读取 `process.env`。详见 [prepare()](../api/prepare.md)。
 
-其余成员不由插件提供，读到的是 `undefined`。共享工具文件里常见的 `typeof import.meta.glob === 'function'` 会走 false 分支，`import.meta.hot` 是 `undefined`。插件对静态可识别的直接成员访问给出带文件位置的警告，说明生成 `pages.json` 时读不到它：
+其余成员不由插件提供，读取结果为 `undefined`。共享工具文件中的 `typeof import.meta.glob === 'function'` 会进入 `false` 分支，`import.meta.hot` 为 `undefined`。插件对静态可识别的成员访问输出带文件位置的警告，提示生成 `pages.json` 时无法读取该成员：
 
 ```text
 [vite-plugin-uni-pages] src/utils/common.ts:3:7 reads import.meta.glob, which is not available while the pages config runs. Read environment values from process.env, and move other Vite-only access out of the config's import graph.
@@ -143,7 +143,7 @@ node_modules/.cache/uni-pages/
     └── config.mjs
 ```
 
-每次加载结束后都会尝试清理。清理失败不会改变这次的结果，也不会覆盖原始错误；残留目录不会被当作配置输入，可以安全删除。这个目录专供加载器使用，不要放项目配置。
+每次加载结束后都会尝试清理临时目录。清理失败不会改变本次加载结果，也不会覆盖原始错误。残留目录不会被当作配置输入，可安全删除。该目录专供加载器使用，不要存放项目配置。
 
 源码转换不修改项目文件，独占目录让并发加载的产物互不覆盖。
 
@@ -163,7 +163,7 @@ node_modules/.cache/uni-pages/
 
 ## 配置入口的位置
 
-`configSource` 的 `files` 相对 Vite root 解析。配置文件可以在子目录里，依赖按导入它的模块位置解析。
+`configSource` 的 `files` 相对 Vite `root` 解析。配置文件可位于子目录中，其依赖按导入方模块位置解析。
 
 ```ts
 UniPages({

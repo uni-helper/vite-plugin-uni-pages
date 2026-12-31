@@ -79,9 +79,9 @@ export default defineConfig({
 })
 ```
 
-`followSymlinks` 作用于整个共享 watcher，可能影响链接模块的 HMR 和依赖它的其他插件。调整后需要验证项目中的模块热更新。
+`followSymlinks` 作用于整个共享 watcher，可能影响链接模块的 HMR 与其他依赖共享 watcher 的插件。调整后应验证项目中的模块热更新。
 
-项目使用 `preserveSymlinks: true` 时，关闭 `followSymlinks` 后要特别验证链接模块的 HMR。页面配置恢复成功不能证明模块热更新正常。
+项目使用 `preserveSymlinks: true` 时，关闭 `followSymlinks` 后应验证链接模块的 HMR。页面配置恢复成功不代表模块热更新正常。
 
 ## 轮询
 

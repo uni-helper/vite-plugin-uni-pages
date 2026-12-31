@@ -6,7 +6,7 @@
 
 读取结果会被 `once` 缓存，首次读取后不再变化。核心矛盾是时序：必须在 uni-app 进程启动前把 `pages.json` 生成好。
 
-推荐使用 [@uni-helper/unh](https://uni-helper.cn/unh/auto-generate)。它在调用 `uni dev` 或 `uni build` 前加载配置、扫描页面并写盘，再启动子进程：
+推荐使用 [@uni-helper/unh](https://uni-helper.cn/unh/auto-generate)。`unh` 在调用 `uni dev` 或 `uni build` 前加载配置、扫描页面并写入 `pages.json`，再启动子进程：
 
 ```jsonc
 // package.json
@@ -31,14 +31,14 @@ export default defineConfig({
 
 也可以自行编写脚本，在 `uni` 命令前生成 `pages.json` 并用 `&&` 或 `predev`、`prebuild` 串联。脚本需要复刻完整的加载、扫描和合并流程，维护成本较高。
 
-`prepare()` 面向的是在工厂函数里读取 `pages.json` 的下游插件。它是否满足你的启动方式，需要在真实项目中验证。见 [prepare()](../api/prepare.md)。
+`prepare()` 面向在工厂函数中读取 `pages.json` 的下游插件。是否满足具体启动方式，需在实际项目中验证。见 [prepare()](../api/prepare.md)。
 
 ## definePage is not defined
 
-`definePage` 是构建期宏，插件会在转换阶段删掉调用。出现这个错误通常有两个原因：
+`definePage` 是构建期宏，插件在转换阶段将宏调用替换为分号（`;`）。出现 `definePage is not defined` 通常有两个原因：
 
-- 宏调用被包在 `if`、`try` 等语句块里，插件只查找 script 块的顶层语句
-- 页面文件解析失败，宏没能被识别和移除
+- 宏调用位于 `if`、`try` 等语句块内；插件仅查找 `<script>` 块的顶层语句
+- 页面文件解析失败，宏未被识别和替换
 
 把调用移到 script 块顶层，并检查构建输出里的解析警告。
 
@@ -103,7 +103,7 @@ UNI_PLATFORM=h5 vite
 
 ## pages.json 是占位文件
 
-`pages.json` 不存在且推导出的输出目录已经存在时，插件会创建一个占位文件。Vite 初始化后会完整生成，覆盖占位内容。
+仅在显式设置 `VITE_ROOT_DIR` 且推导出的输出目录已经存在时，插件工厂会同步创建一个占位文件；未设置时推迟到 `prepare({ root })` 或 `configResolved` 阶段执行。Vite 初始化后会完整生成，覆盖占位内容。
 
 如果目录推导不出来，插件不会创建任何文件。此时检查 `root` 和 `outDir`。
 

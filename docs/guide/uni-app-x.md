@@ -50,7 +50,7 @@ definePage({
 </script>
 ```
 
-也可以显式写 `lang="ts"`。插件支持宏参数外层的 TypeScript 类型断言，例如 `as` 和 `satisfies`。插件在转换阶段删除整个 `definePage` 调用，类型信息和宏调用都不会进入运行时产物。
+也可以使用 `lang="ts"`。插件支持宏参数外层的 TypeScript 类型断言，例如 `as` 和 `satisfies`。插件在转换阶段将 `definePage` 宏调用替换为分号（`;`），类型信息和宏调用不会进入运行时产物。
 
 `.uvue` 页面只能包含一个 `<script setup>` 块。普通 `<script>` 块不会按页面配置读取。
 

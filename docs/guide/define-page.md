@@ -2,7 +2,7 @@
 
 <Badge type="tip" text="v0.4.0 新增" />
 
-`definePage` 是页面级配置宏。插件在扫描时读取它，在转换时把调用从产物里删掉，所以不会影响运行时。
+`definePage` 是页面级配置宏。插件在扫描阶段读取该宏，在转换阶段将宏调用替换为分号（`;`），不影响运行时行为。
 
 ## 基本写法
 
@@ -119,7 +119,7 @@ definePage({
 
 - `definePage` 必须写在 script 块的顶层，不要包进 `if`、`try` 等语句块。包在里面的调用读不到配置，也不会被移除，运行时会报 `definePage is not defined`
 - 参数只支持对象字面量、函数表达式、箭头函数和 `null`。其他表达式不会被识别
-- 页面文件如果解析失败，插件会输出警告并退回默认页面配置。使用 `@babel/parser` v8 后，已废弃的 `assert { ... }` import attributes 不再支持，需要改成 `with { ... }`
+- 页面文件解析失败时，插件输出警告并回退为默认页面配置。使用 `@babel/parser` v8 后，插件不再支持已废弃的 `assert { ... }` import attributes，需改用 `with { ... }`
 - 不支持 JSX/TSX 页面文件
 
 ## 类型提示

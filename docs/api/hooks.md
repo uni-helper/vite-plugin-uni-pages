@@ -49,13 +49,13 @@ UniPages({
 
 | 钩子 | 参数说明 |
 | --- | --- |
-| `onAfterLoadUserConfig` | `pagesGlobConfig` 是配置文件导出的对象，没有有效配置时为 `undefined` |
+| `onAfterLoadUserConfig` | `pagesGlobConfig` 是配置文件导出的对象；未找到有效配置文件时为 `{}` |
 | `onAfterScanPages` | `pages` 是主包页面映射，`subPages` 是分包目录到页面映射的映射 |
 | `onBeforeMergePageMetaData` | 扫描结果和用户配置，适合在合并前读取 |
 | `onAfterMergePageMetaData` | 最终写入的页面数组和分包数组 |
 | `onAfterWriteFile` | `content` 是这次写入的完整文件文本 |
 
-`pages` 中的 `Page` 实例提供 `path`、`uri`、`getPageMeta()` 等方法。钩子可以读取它们，但不建议在钩子里修改内部集合，后续阶段会重新扫描。
+`pages` 中的 `Page` 实例提供 `path`、`uri`、`getPageMeta()` 等方法。钩子可读取这些方法，但不建议修改内部集合，后续阶段会重新扫描。
 
 ## 0.5.0 的变化
 
