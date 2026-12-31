@@ -10,7 +10,7 @@ import UniPages, {
   findDefinePageMacros,
   PageContext,
 } from '../packages/core/src'
-import { PagesConfigLoader } from '../packages/core/src/config-loader'
+import { normalizeConfigPath, PagesConfigLoader } from '../packages/core/src/config-loader'
 import { buildConfigWatchPlan, ConfigWatchIndex } from '../packages/core/src/config-watch'
 import { writeDeclaration } from '../packages/core/src/declaration'
 import { extractTabBarProps } from '../packages/core/src/jsonc-scan'
@@ -231,8 +231,8 @@ describe('core pipeline edge cases', () => {
     const index = new ConfigWatchIndex(root, loader.artifactDirectory)
     index.update(plan)
 
-    expect(index.match(path.join(root, 'pages.config.ts'), [])).toBe(path.join(root, 'pages.config.ts'))
-    expect(index.match(path.join(root, 'config/custom-pages'), [])).toBe(path.join(root, 'config/custom-pages'))
+    expect(index.match(path.join(root, 'pages.config.ts'), [])).toBe(normalizeConfigPath('pages.config.ts', root))
+    expect(index.match(path.join(root, 'config/custom-pages'), [])).toBe(normalizeConfigPath('config/custom-pages', root))
   })
 
   it('mergePageMetaDataArray shallow-merges style from definePage and pages.config.ts without mutating inputs', async () => {
@@ -424,7 +424,7 @@ describe('core pipeline edge cases', () => {
 
   it('configWatchIndex does not set expanded when only recovery candidates are added', () => {
     const root = makeTempDir('uni-pages-watch-expanded-')
-    const artifactDirectory = path.join(root, '.cache/uni-pages')
+    const artifactDirectory = normalizeConfigPath('.cache/uni-pages', root)
     const index = new ConfigWatchIndex(root, artifactDirectory)
 
     index.update(buildConfigWatchPlan({
@@ -448,7 +448,7 @@ describe('core pipeline edge cases', () => {
     }))
 
     expect(index.consumeExpanded()).toBe(false)
-    expect(index.match(path.join(root, 'pages.config.mjs'), [])).toBe(path.join(root, 'pages.config.mjs'))
+    expect(index.match(path.join(root, 'pages.config.mjs'), [])).toBe(normalizeConfigPath('pages.config.mjs', root))
 
     index.update(buildConfigWatchPlan({
       root,
