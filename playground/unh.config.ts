@@ -9,7 +9,4 @@ export default defineConfig({
     // 默认平台
     default: 'h5',
   },
-  autoGenerate: {
-    pages: true,
-  },
 })

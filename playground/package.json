@@ -1,5 +1,6 @@
 {
   "name": "playground",
+  "type": "module",
   "version": "0.3.24",
   "private": true,
   "scripts": {
